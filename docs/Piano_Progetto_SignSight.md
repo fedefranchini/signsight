@@ -21,13 +21,17 @@ L'obiettivo è confrontare diverse architetture di deep learning sul dataset in 
 
 **Modelli confrontati (nei notebook, non dichiarati nel titolo della domanda):**
 
+Il progetto adotta la **Strategia 2** (3 modelli obbligatori + 2 stretch goals promovibili a checkpoint).
+
 | Modello | Tipo | Stato | Note |
 |---------|------|-------|------|
 | CNN Custom | Costruita da zero | ✅ Obbligatorio | Architettura progettata manualmente, sperimentazione su profondità, filtri, dropout, batch normalization |
-| ResNet50 | Transfer Learning | ✅ Obbligatorio | Pesi pre-trainati su ImageNet, fine-tuning. Architettura citata nelle slide del corso |
-| ViT pre-trainato | Vision Transformer | ✅ Obbligatorio | Fine-tuning da HuggingFace transformers |
-| MobileNetV2 | Transfer Learning | ⭐ Stretch goal | Architettura leggera per edge/mobile, narrativa "modello da bordo veicolare". Aggiunta se a metà progetto si è in anticipo |
-| Mini-ViT | Vision Transformer (da zero) | ⭐ Stretch goal | Implementazione semplificata di patch embedding, self-attention, classification token. Aggiunta se si è in anticipo |
+| ResNet50 | Transfer Learning (CNN) | ✅ Obbligatorio | Pesi pre-trainati su ImageNet (`keras.applications.ResNet50`), fine-tuning. Architettura citata nelle slide del corso |
+| ViT pre-trainato | Transfer Learning (Transformer) | ✅ Obbligatorio | `google/vit-base-patch16-224` da Hugging Face Transformers, fine-tuning su GTSRB |
+| MobileNetV2 | Transfer Learning (CNN) | ⭐ Stretch goal | Architettura leggera per edge/mobile, narrativa "modello da bordo veicolare". Promosso a obbligatorio a fine Giorno 11 se D1 è completata in orario |
+| Mini-ViT | Vision Transformer (da zero) | ⭐ Stretch goal | Implementazione semplificata di patch embedding, self-attention, classification token. Promosso a obbligatorio a fine Giorno 13 se D2 e D3 sono completate in linea |
+
+**Nota terminologica:** sia ResNet50 sia ViT pre-trainato applicano il paradigma del **transfer learning** — la differenza è nell'architettura sottostante (CNN convoluzionale vs Transformer attentivo), non nella tecnica di adattamento. La CNN Custom invece è addestrata da zero senza pesi pre-trainati.
 
 **Metriche:** accuracy bilanciata, F1-score (macro), numero di parametri, FLOPs, tempo di inferenza, curve di training.
 
@@ -38,6 +42,13 @@ L'obiettivo è confrontare diverse architetture di deep learning sul dataset in 
 L'obiettivo è verificare se i modelli rimangono affidabili con immagini simili a quelle acquisite in condizioni di guida reali. Sono applicate trasformazioni alle immagini che simulano scenari concreti: variazioni di luminosità dovute a sovraesposizione solare o scarsa illuminazione notturna, rotazioni causate da videocamera non allineata o da cartelli inclinati per usura, sfocatura indotta dall'alta velocità o da condizioni meteorologiche avverse quali pioggia e nebbia, occlusioni parziali dovute ad adesivi, vegetazione o cartelli sovrapposti, e rumore introdotto da sensori di bassa qualità. Le prestazioni vengono confrontate tra test set originale e test set modificato tramite metriche di classificazione, al fine di quantificare l'effettiva affidabilità dei modelli in contesti non ideali.
 
 **Output atteso:** heatmap modello × tipo di degradazione con valori di accuracy, analisi del calo per classe.
+
+**Le 5 trasformazioni di degradazione applicate** (come da proposta consegnata):
+1. **Variazioni di luminosità** (sovraesposizione / scarsa illuminazione)
+2. **Rotazioni** (videocamera non allineata, cartelli inclinati)
+3. **Sfocatura** (blur gaussiano per alta velocità / meteo avverso)
+4. **Occlusioni parziali** (mask random per adesivi / vegetazione)
+5. **Rumore gaussiano** (sensori di bassa qualità)
 
 ---
 
@@ -101,38 +112,45 @@ In questo modo sarà possibile osservare come l'attenzione dei modelli si distri
 
 ## 6. Struttura dei Notebook
 
+Il progetto segue lo schema **preprocessing → training (uno per modello) → evaluation (uno per domanda di ricerca)**, in coerenza con le indicazioni del corso che chiedono separazione tra notebook di training e di evaluation.
+
 | # | Notebook | Contenuto | Domanda |
 |---|----------|-----------|---------|
-| 0 | `00_EDA_Preprocessing.ipynb` | Analisi esplorativa GTSRB: distribuzione classi, visualizzazione campioni, statistiche. Preprocessing: resize, normalizzazione, split train/val. | Preparatorio |
-| 1 | `01_CNN_Custom.ipynb` | Progettazione CNN da zero. Esperimenti con profondità, kernel size, dropout, batch norm, learning rate. Training completo con early stopping e scheduler. | D1 |
-| 2 | `02_Transfer_Learning.ipynb` | Fine-tuning di ResNet50. Confronto con CNN custom. (Stretch goal: aggiungere MobileNetV2 per confronto edge/server.) | D1 |
-| 3 | `03_Vision_Transformer.ipynb` | Fine-tuning ViT pre-trainato (HuggingFace). Confronto con CNN custom e ResNet50. (Stretch goal: implementare mini-ViT da zero.) | D1 |
-| 4 | `04_Robustezza.ipynb` | Test con augmentation degradate (blur, luminosità, rumore, occlusione, JPEG). Heatmap e grafici comparativi. | D2 |
-| 5 | `05_Interpretabilita.ipynb` | Grad-CAM su CNN e ResNet50, attention maps su ViT. Analisi sui 4 criteri di selezione campioni. Sintesi finale dei risultati. | D3 + sintesi |
+| 0 | `00_Preprocessing.ipynb` | Analisi esplorativa GTSRB: distribuzione classi, visualizzazione campioni, statistiche. Preprocessing: resize, normalizzazione, split train/val/test. Salvataggio in `data/processed/`. | Preparatorio |
+| 1 | `01_Training_CNN_Custom.ipynb` | Progettazione CNN da zero. Esperimenti con profondità, kernel size, dropout, batch norm, learning rate. Training completo con early stopping e scheduler. Salvataggio in `experiments/exp_TIMESTAMP_cnn_custom/`. | D1 |
+| 2 | `02_Training_ResNet50.ipynb` | Transfer learning di ResNet50: feature extraction + fine-tuning. Salvataggio in `experiments/exp_TIMESTAMP_resnet50/`. | D1 |
+| 3 | `03_Training_ViT.ipynb` | Transfer learning di `google/vit-base-patch16-224` (Hugging Face). Salvataggio in `experiments/exp_TIMESTAMP_vit/`. | D1 |
+| 4 | `04_Evaluation_D1.ipynb` | Lettura modelli da `experiments/`. Tabella comparativa: accuracy, F1 macro, # parametri, FLOPs, tempo training, tempo inferenza. Confusion matrices. Output in `results/`. | D1 |
+| 5 | `05_Evaluation_D2.ipynb` | Generazione dei 5 test set degradati (luminosità, rotazioni, sfocatura, occlusioni, rumore). Valutazione dei 3 modelli. Heatmap modello × degradazione. | D2 |
+| 6 | `06_Evaluation_D3.ipynb` | Grad-CAM su CNN custom e ResNet50, attention maps sul ViT. Analisi sui 4 criteri di selezione campioni come da proposta. | D3 |
 
-**Nota sulla versione "snella":** la sintesi finale delle 3 domande e le conclusioni del progetto vengono scritte direttamente nella **relazione PDF**, non in un notebook separato. Questo evita la duplicazione di tabelle/grafici già presenti nei notebook 0-5.
+**Sintesi finale**: le conclusioni complessive del progetto e la risposta formale alle 3 domande vengono presentate direttamente nella **relazione PDF**, che ha le sezioni D1, D2, D3 con tabelle e grafici importati da `results/`.
 
 ---
 
 ## 7. Timeline (10 sere + 6 giorni interi)
 
-| Fase | Quando | Attività |
-|------|--------|----------|
-| Setup ambiente locale (Mac M4) | Sera 1 | Ambiente conda, TensorFlow+Metal, struttura cartelle, GitHub |
-| EDA + Preprocessing | Sere 2-3 | Notebook 0 completo |
-| CNN custom (architettura) | Sera 4 | Notebook 1 — design e prime prove |
-| CNN custom (training e tuning) | Sera 5 | Notebook 1 — training completo, metriche |
-| Transfer Learning ResNet50 (feature extraction) | Sera 6 | Notebook 2 — head training |
-| Transfer Learning ResNet50 (fine-tuning) | Sera 7 | Notebook 2 — sblocco layer e fine-tuning |
-| Studio ViT (teoria + setup) | Sera 8 | Lettura paper, scheletro Notebook 3 |
-| ViT pre-trainato (preparazione) | Sera 9 | HuggingFace setup, data pipeline ViT |
-| ViT pre-trainato (training iniziale) | Sera 10 | Primo training, debug |
-| ViT pre-trainato + chiusura D1 | Giorno 11 | Notebook 3 completo, tabella comparativa D1 |
-| Robustezza | Giorno 12 | Notebook 4 completo, heatmap |
-| Interpretabilità | Giorno 13 | Notebook 5 completo (Grad-CAM + attention maps) |
-| Buffer + pulizia notebook | Giorno 14 | Refinement, eventuali stretch goals (MobileNetV2 o mini-ViT) |
-| Relazione | Giorno 15 | Documento PDF |
-| Slide + finalizzazione | Giorno 16 | Presentazione finale, consegna |
+| Fase | Quando | Attività | Stato |
+|------|--------|----------|-------|
+| Setup ambiente locale (Mac M4) | Sera 1 | Ambiente conda, TensorFlow+Metal, struttura cartelle, GitHub, dataset scaricato, README | ✅ Completata |
+| EDA + Preprocessing | Sere 2-3 | Notebook 0 — analisi e preparazione dati, split, salvataggio in `data/processed/` | ⬜ |
+| Training CNN custom (architettura) | Sera 4 | Notebook 1 — design e prime prove | ⬜ |
+| Training CNN custom (tuning) | Sera 5 | Notebook 1 — training completo, salvataggio esperimento | ⬜ |
+| Training ResNet50 (feature extraction) | Sera 6 | Notebook 2 — head training | ⬜ |
+| Training ResNet50 (fine-tuning) | Sera 7 | Notebook 2 — sblocco layer e fine-tuning, salvataggio esperimento | ⬜ |
+| Studio ViT (teoria + setup) | Sera 8 | Lettura paper, scheletro Notebook 3, setup HuggingFace | ⬜ |
+| Training ViT (preparazione) | Sera 9 | Image processor HF, data pipeline ViT, primo forward pass | ⬜ |
+| Training ViT (training iniziale) | Sera 10 | Prime epoche, stima tempi, salvataggio iniziale | ⬜ |
+| Training ViT (completamento) + Evaluation D1 | Giorno 11 | Notebook 3 completo, Notebook 4 (confronto D1), output in `results/`. **🔀 Checkpoint MobileNetV2** | ⬜ |
+| Evaluation D2 (Robustezza) | Giorno 12 | Notebook 5 completo, 5 trasformazioni × 3 modelli, heatmap | ⬜ |
+| Evaluation D3 (Interpretabilità) | Giorno 13 | Notebook 6 completo (Grad-CAM + attention maps). **🔀 Checkpoint mini-ViT** | ⬜ |
+| Buffer / Stretch goals / Pulizia | Giorno 14 | Eventuale promozione stretch goals, pulizia notebook, verifica riproducibilità | ⬜ |
+| Relazione | Giorno 15 | Documento PDF — sezioni D1, D2, D3 + conclusioni | ⬜ |
+| Slide + finalizzazione | Giorno 16 | Presentazione finale, consegna | ⬜ |
+
+**Checkpoint di promozione stretch goals (Strategia 2):**
+- **Fine Giorno 11**: se D1 è completata in orario e restano ~4 ore di lavoro, si promuove **MobileNetV2** a modello obbligatorio (si aggiunge un notebook `02b_Training_MobileNetV2.ipynb` e una riga in tabella D1).
+- **Fine Giorno 13**: se D2 e D3 sono completate in linea e restano ~8 ore di lavoro, si promuove **mini-ViT da zero** a modello obbligatorio (si aggiunge un notebook `03b_Training_MiniViT.ipynb`).
 
 (Vedi il documento separato `SignSight_TodoList.md` per la suddivisione dettagliata ora per ora.)
 

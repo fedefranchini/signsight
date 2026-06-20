@@ -5,7 +5,8 @@
 **Strategia:** sere = sviluppo modulare e leggero · giorni interi = training pesante e scrittura
 **Framework:** Keras 3.14 / TensorFlow 2.18
 **Ambiente:** Locale su Mac M4 con `tensorflow-metal` · conda env `signsight` · VS Code
-**Versione del piano:** A — Snella (3 modelli obbligatori: CNN custom, ResNet50, ViT pre-trainato + stretch goals)
+**Versione del piano:** Strategia 2 — 3 modelli obbligatori (CNN custom, ResNet50, ViT) + 2 stretch goals (MobileNetV2, mini-ViT da zero) promovibili a checkpoint
+**Schema notebook:** separazione training (uno per modello) → evaluation (uno per domanda di ricerca), come da indicazioni del corso
 **Deliverable finali:** Notebooks + relazione PDF + slide
 
 ---
@@ -21,50 +22,62 @@
 
 ## 🌙 SERE (giorni 1-10)
 
-### 🌙 Sera 1 — Setup ambiente locale (Mac M4) — ✅ FATTO
+### 🌙 Sera 1 — Setup ambiente locale (Mac M4) — ✅ COMPLETATA
 - [x] Clonare environment `deep_learning` in `signsight` con conda
 - [x] Verificare che TensorFlow 2.18 + tensorflow-metal vedano la GPU Apple Silicon
 - [x] Registrare kernel Jupyter `Python (signsight)` per VS Code
-- [x] Creare cartella progetto in `~/Projects/signsight` e collegarla a GitHub
-- [x] Decidere versione del piano (snella vs originale) → Scelta: **A snella con ResNet50**
-- [ ] Creare struttura sottocartelle (`assets/`, `data/`, `experiments/`, `notebooks/`, `results/`, `src/`)
-- [ ] Creare `.gitignore`, `README.md`, `requirements.txt`
-- [ ] Creare i 6 notebook vuoti con kernel corretto
-- [ ] Primo commit + push su GitHub
+- [x] Creare cartella progetto in `~/Projects/signsight` (fuori da iCloud) e collegarla a GitHub
+- [x] Decidere strategia del piano → Scelta: **Strategia 2** (3 obbligatori + 2 stretch goals)
+- [x] Creare struttura sottocartelle (`assets/`, `data/`, `docs/`, `experiments/`, `notebooks/`, `results/`, `src/`)
+- [x] Creare `.gitignore` (con eccezione per `DOWNLOAD_INSTRUCTIONS.md`)
+- [x] Generare `requirements.txt` da `pip freeze`
+- [x] Scaricare e configurare Kaggle CLI con API token
+- [x] Scaricare il dataset GTSRB in `data/original/` (43 classi verificate)
+- [x] Scrivere `data/original/DOWNLOAD_INSTRUCTIONS.md` a mano
+- [x] Scrivere `README.md` completo a mano
+- [x] Primo commit + push su GitHub
+- [x] Aggiornare `docs/Piano_Progetto_SignSight.md` e `docs/SignSight_TodoList.md`
 
-**Output:** ambiente pronto, repo con struttura base
+**Output:** ambiente pronto, repo strutturato e online su GitHub
 
 ---
 
-### 🌙 Sera 2 — Dataset e EDA (parte 1)
-- [ ] Scaricare GTSRB da Kaggle e caricarlo su Drive
-- [ ] Aprire `00_EDA_Preprocessing.ipynb`
-- [ ] Caricare il dataset e contare immagini per classe
-- [ ] Visualizzare 5-10 campioni casuali per ogni classe
-- [ ] Plottare distribuzione delle classi (istogramma)
-- [ ] Salvare 2-3 grafici in `results/eda/`
+### 🌙 Sera 2 — Dataset ed EDA (parte 1)
+- [x] Dataset GTSRB già scaricato in `data/original/` (fatto nella Sera 1)
+- [ ] Creare il notebook `notebooks/00_Preprocessing.ipynb` con kernel `Python (signsight)`
+- [ ] Cella di setup: `PROJECT_ROOT`, import (pandas, numpy, matplotlib, seaborn, PIL/cv2), autoreload
+- [ ] Leggere `data/original/Train.csv` e `data/original/Test.csv`
+- [ ] Contare immagini per classe → istogramma distribuzione classi
+- [ ] Visualizzare 5-10 campioni casuali per ogni classe (grid plot)
+- [ ] Caricare i nomi descrittivi delle 43 classi (presenti in `Meta.csv` o da mappare manualmente)
+- [ ] Salvare i primi 2-3 grafici in `results/figures/` (es. `class_distribution.png`, `samples_per_class.png`)
+- [ ] Commit + push: `feat: EDA iniziale dataset GTSRB`
 
 **Output:** prime statistiche e visualizzazioni del dataset
 
 ---
 
 ### 🌙 Sera 3 — EDA (parte 2) e preprocessing
-- [ ] Analizzare dimensioni medie/minime/massime delle immagini
-- [ ] Decidere risoluzione target (es. 32x32 o 64x64)
-- [ ] Implementare pipeline di preprocessing: resize, normalizzazione, conversione in tensori
-- [ ] Splittare in train/val/test (se non già splittato)
-- [ ] Salvare la pipeline come funzione riutilizzabile
-- [ ] Commit + push
+- [ ] Analizzare dimensioni medie/minime/massime/distribuzione delle immagini (sono molto variabili in GTSRB)
+- [ ] Decidere risoluzione target per CNN custom e ResNet50 (es. 48×48 o 64×64)
+- [ ] **Nota**: il ViT pre-trainato richiede 224×224 — preprocessing diverso, lo gestirà l'`image_processor` di HuggingFace nella Sera 9
+- [ ] Implementare pipeline di preprocessing: resize, normalizzazione, conversione in tensori `tf.data.Dataset`
+- [ ] Split train/validation dal Train.csv (es. 80/20 stratificato per classe)
+- [ ] Salvare i tensori pre-processati in `data/processed/` (es. `train.npz`, `val.npz`, `test.npz`) oppure mantenere `tf.data.Dataset` salvati
+- [ ] Salvare le funzioni riutilizzabili in `src/preprocessing.py` e `src/data_loaders.py`
+- [ ] Commit + push: `feat: pipeline preprocessing completa`
 
-**Output:** dataset pronto per training, pipeline modulare
+**Output:** dataset pronto per training, pipeline modulare riutilizzabile dai notebook successivi
 
 ---
 
 ### 🌙 Sera 4 — CNN custom (architettura)
-- [ ] Aprire `01_CNN_Custom.ipynb`
+- [ ] Creare il notebook `notebooks/01_Training_CNN_Custom.ipynb`
+- [ ] Cella di setup standard (`PROJECT_ROOT`, import, autoreload)
+- [ ] Caricare i dati pre-processati salvati in Sera 3
 - [ ] Progettare prima architettura: 2-3 blocchi Conv + Pool + Dense
-- [ ] Implementare in Keras (Sequential o Functional API)
-- [ ] Aggiungere callbacks: EarlyStopping, ReduceLROnPlateau
+- [ ] Implementare in Keras (Sequential o Functional API), idealmente come funzione in `src/models/cnn_custom.py`
+- [ ] Aggiungere callbacks: EarlyStopping, ReduceLROnPlateau, CSVLogger
 - [ ] Fare un training di prova (5 epoche) per verificare che funzioni
 
 **Output:** CNN che gira, anche se non ancora ottimizzata
@@ -72,69 +85,85 @@
 ---
 
 ### 🌙 Sera 5 — CNN custom (training e tuning)
-- [ ] Training completo della CNN (30-50 epoche)
+- [ ] Training completo della CNN (30-50 epoche, con EarlyStopping)
 - [ ] Provare varianti: più filtri, BatchNorm, Dropout
 - [ ] Confrontare 2-3 varianti su validation accuracy
-- [ ] Salvare il modello migliore in `models/cnn_best.h5`
+- [ ] **Salvare il modello migliore in `experiments/exp_YYYYMMDD_HHMMSS_cnn_custom/`** con:
+  - `config.json` (iperparametri usati)
+  - `model.keras` (pesi salvati)
+  - `training_log.csv` (output di `fit()` via CSVLogger)
 - [ ] Plottare loss curves e accuracy curves
-- [ ] Calcolare metriche su test set: accuracy, F1, confusion matrix
-- [ ] Commit + push
+- [ ] Calcolare metriche su test set: accuracy, F1, confusion matrix → salvati nello stesso esperimento
+- [ ] Commit + push: `feat: CNN custom addestrata`
 
-**Output:** CNN custom finalizzata con risultati
+**Output:** CNN custom finalizzata con primo esperimento salvato secondo convenzione del corso
 
 ---
 
-### 🌙 Sera 6 — Transfer Learning ResNet50 (feature extraction)
-- [ ] Aprire `02_Transfer_Learning.ipynb`
+### 🌙 Sera 6 — Training ResNet50 (feature extraction)
+- [ ] Creare il notebook `notebooks/02_Training_ResNet50.ipynb`
+- [ ] Cella di setup standard + caricamento dati pre-processati
 - [ ] Caricare ResNet50 pre-trainata (`tf.keras.applications.ResNet50` con `weights="imagenet"`)
-- [ ] Adattare input shape al dataset GTSRB (es. 64×64 o 96×96)
-- [ ] Sostituire l'ultimo layer denso con classificatore a 43 classi
+- [ ] Adattare input shape al dataset GTSRB (es. 64×64 o 96×96, attenzione al `preprocess_input` specifico di ResNet)
+- [ ] Sostituire l'ultimo layer denso con classificatore a 43 classi (Global Average Pooling + Dense)
 - [ ] **Fase 1 — Feature extraction:** congelare i layer base, allenare solo il classificatore (10-15 epoche)
-- [ ] Salvare modello intermedio, plot e metriche
-- [ ] Commit + push
+- [ ] Salvare modello intermedio in `experiments/exp_YYYYMMDD_HHMMSS_resnet50_fe/`
+- [ ] Commit + push: `feat: ResNet50 feature extraction completata`
 
 **Output:** ResNet50 con head adattata al GTSRB
 
 ---
 
-### 🌙 Sera 7 — Transfer Learning ResNet50 (fine-tuning) e confronto D1
-- [ ] **Fase 2 — Fine-tuning:** sbloccare gli ultimi blocchi conv e allenare con lr basso (5-10 epoche)
-- [ ] Salvare modello finale, plot e metriche su test set
-- [ ] Creare tabella di confronto preliminare: CNN custom vs ResNet50 (accuracy, F1, # parametri, tempo training, tempo inferenza)
-- [ ] **Stretch goal (opzionale):** se sei in anticipo, fare la stessa procedura con MobileNetV2 per confronto edge-vs-server
-- [ ] Commit + push
+### 🌙 Sera 7 — Training ResNet50 (fine-tuning)
+- [ ] **Fase 2 — Fine-tuning:** sbloccare gli ultimi blocchi conv di ResNet50 e allenare con lr basso (5-10 epoche)
+- [ ] Salvare modello finale in `experiments/exp_YYYYMMDD_HHMMSS_resnet50_ft/` con `config.json` + `model.keras` + `training_log.csv`
+- [ ] Calcolare metriche su test set: accuracy, F1, confusion matrix
+- [ ] Commit + push: `feat: ResNet50 fine-tuning completato`
 
-**Output:** D1 parzialmente completata (manca solo ViT)
+**Nota stretch goal:** MobileNetV2 NON viene fatto qui — il checkpoint per la promozione è a fine Giorno 11
+
+**Output:** ResNet50 finalizzata (CNN custom + ResNet50 = 2/3 modelli obbligatori pronti)
 
 ---
 
 ### 🌙 Sera 8 — Studio Vision Transformer (teoria + setup)
-- [ ] Leggere/ripassare paper ViT (sezione architettura, abstract e Figura 1)
+- [ ] Leggere/ripassare paper ViT (Dosovitskiy et al. 2020 — sezione architettura, abstract e Figura 1)
 - [ ] Capire patch embedding, positional encoding, self-attention, CLS token
-- [ ] Decidere il ViT pre-trainato da usare (consigliato: `google/vit-base-patch16-224` da HuggingFace)
-- [ ] Aprire `03_Vision_Transformer.ipynb` e scrivere lo scheletro markdown
-- [ ] Verificare che la libreria `transformers` sia installata nell'env signsight
+- [ ] Verificare che `transformers` di HuggingFace sia installata nell'env signsight
+- [ ] Creare il notebook `notebooks/03_Training_ViT.ipynb`
+- [ ] Cella di setup standard + caricamento dati (in formato compatibile con HF)
+- [ ] Scrivere lo scheletro markdown del notebook
 
-**Output:** chiarezza su cosa implementare nelle prossime sere
+**Output:** chiarezza teorica + scheletro notebook pronto
 
 ---
 
-### 🌙 Sera 9 — ViT pre-trainato (preparazione)
-- [ ] Caricare il modello pre-trainato da HuggingFace (`TFViTModel` o `TFViTForImageClassification`)
-- [ ] Adattare il classification head a 43 classi GTSRB
-- [ ] Preparare il `image_processor` di HuggingFace per il preprocessing immagini (resize 224×224, normalizzazione)
-- [ ] Verificare che la pipeline dati arrivi al modello senza errori (forward pass su un batch piccolo)
+### 🌙 Sera 9 — Training ViT (preparazione)
+- [ ] Caricare il modello pre-trainato da HuggingFace:
+  ```python
+  from transformers import TFViTForImageClassification, ViTImageProcessor
+  processor = ViTImageProcessor.from_pretrained("google/vit-base-patch16-224")
+  model = TFViTForImageClassification.from_pretrained(
+      "google/vit-base-patch16-224",
+      num_labels=43,
+      ignore_mismatched_sizes=True
+  )
+  ```
+- [ ] **Importante:** il ViT richiede input 224×224 (mentre CNN/ResNet usano 64×64) → ridimensionare le immagini per il ViT
+- [ ] Costruire una `tf.data.Dataset` adatta al ViT (input dict con `pixel_values`)
+- [ ] Verificare con un forward pass su un batch piccolo che il modello accetti i dati senza errori
 
 **Output:** ViT che riceve correttamente le immagini GTSRB
 
 ---
 
-### 🌙 Sera 10 — ViT pre-trainato (training iniziale) + preparazione giornate
+### 🌙 Sera 10 — Training ViT (training iniziale) + preparazione giornate
 - [ ] Lanciare un training di prova (3-5 epoche) per verificare convergenza e tempi
 - [ ] Stimare quanto tempo servirà per il training completo nel Giorno 11
+- [ ] Salvare il modello iniziale in `experiments/exp_YYYYMMDD_HHMMSS_vit_init/`
 - [ ] **Importante:** preparare il piano dei 6 giorni successivi, sapere cosa fare appena ti svegli
 - [ ] Verificare che tutto sia su GitHub
-- [ ] Commit + push
+- [ ] Commit + push: `wip: ViT training iniziale`
 
 **Output:** ViT che inizia a imparare, tempi di training noti
 
@@ -142,40 +171,53 @@
 
 ## ☀️ GIORNI INTERI (giorni 11-16)
 
-### ☀️ Giorno 11 — ViT pre-trainato + chiusura D1
-**Mattina (4h)**
-- [ ] Fine-tuning completo del ViT pre-trainato (HuggingFace `transformers`)
-- [ ] Salvare modello e metriche su test set
-- [ ] Generare confusion matrix per il ViT
+### ☀️ Giorno 11 — Completamento ViT + Evaluation D1 + 🔀 Checkpoint MobileNetV2
+**Mattina (4h) — Completamento Notebook 3 (Training ViT)**
+- [ ] Fine-tuning completo del ViT pre-trainato
+- [ ] Salvare modello finale in `experiments/exp_YYYYMMDD_HHMMSS_vit/` con config, model, training_log
+- [ ] Calcolare metriche su test set
 
-**Pomeriggio (4h)**
-- [ ] **Tabella comparativa finale di D1**: CNN custom, ResNet50, ViT pre-trainato (3 modelli)
-- [ ] Colonne: accuracy, F1 macro, # parametri, FLOPs, tempo training, tempo inferenza
-- [ ] Generare tutti i grafici di D1: loss curves, accuracy curves, confusion matrices
-- [ ] Iniziare a scrivere la sezione D1 della relazione (introduzione + tabelle)
-- [ ] Commit + push
+**Pomeriggio (4h) — Notebook 4 (Evaluation D1)**
+- [ ] Creare `notebooks/04_Evaluation_D1.ipynb`
+- [ ] Caricare i 3 modelli salvati da `experiments/` (CNN custom, ResNet50, ViT)
+- [ ] Calcolare metriche su test set per ciascuno: accuracy, F1 macro, precision/recall per classe
+- [ ] Misurare # parametri, FLOPs (con `keras-flops` o stima manuale), tempo di inferenza per immagine
+- [ ] Generare confusion matrix per ciascun modello → salvataggio in `results/figures/`
+- [ ] Generare tabella comparativa → salvataggio in `results/tables/metrics_comparison.csv`
+- [ ] Iniziare a scrivere la sezione D1 della relazione
 
-**Output:** D1 chiusa al 100%
+**🔀 Checkpoint MobileNetV2:** se sei perfettamente in linea con il piano e ti restano almeno 4 ore di lavoro effettivo, promuovi MobileNetV2 a obbligatorio:
+- [ ] Creare `notebooks/02b_Training_MobileNetV2.ipynb`
+- [ ] Replicare lo schema di ResNet50 (feature extraction + fine-tuning)
+- [ ] Salvare in `experiments/exp_YYYYMMDD_HHMMSS_mobilenetv2/`
+- [ ] Aggiornare il README e Notebook 4 per includerlo nella tabella D1
+
+- [ ] Commit + push: `feat: D1 completata`
+
+**Output:** D1 chiusa al 100%, tabella comparativa pronta per la relazione
 
 ---
 
-### ☀️ Giorno 12 — Robustezza (D2)
+### ☀️ Giorno 12 — Evaluation D2 (Robustezza)
 **Mattina (4h)**
-- [ ] Aprire `04_Robustezza.ipynb`
-- [ ] Implementare 5 trasformazioni di degradazione su immagini:
-  - Blur gaussiano (sfocatura)
-  - Riduzione luminosità (notte)
-  - Rumore gaussiano
-  - Occlusione parziale (mask random)
-  - Compressione JPEG aggressiva
-- [ ] Generare test set degradati per ogni trasformazione
+- [ ] Creare `notebooks/05_Evaluation_D2.ipynb`
+- [ ] Cella di setup standard + caricamento modelli da `experiments/`
+- [ ] Implementare le **5 trasformazioni di degradazione** (come da proposta consegnata):
+  1. **Variazioni di luminosità** (sovraesposizione + scarsa illuminazione)
+  2. **Rotazioni** (es. ±15°, ±30°)
+  3. **Sfocatura** (blur gaussiano)
+  4. **Occlusioni parziali** (maschera random rettangolare)
+  5. **Rumore gaussiano** (var configurabile)
+- [ ] Salvare le funzioni in `src/augmentations.py` per riuso
+- [ ] Generare i 5 test set degradati a partire dal test set originale
 
 **Pomeriggio (4h)**
-- [ ] Testare ogni modello (CNN custom, ResNet50, ViT) su ogni test set degradato → **3 × 5 = 15 esperimenti**
-- [ ] Creare heatmap modello × degradazione con accuracy
-- [ ] Analizzare classi più colpite
+- [ ] Testare ognuno dei modelli (CNN custom, ResNet50, ViT) su ognuno dei 5 test set degradati → **3 × 5 = 15 esperimenti**
+- [ ] Creare heatmap modello × degradazione con accuracy → `results/figures/robustness_heatmap.png`
+- [ ] Salvare le predizioni in `results/predictions/`
+- [ ] Analizzare quali classi sono più colpite da quale degradazione
 - [ ] Iniziare a scrivere la sezione D2 della relazione
-- [ ] Commit + push
+- [ ] Commit + push: `feat: D2 robustezza completata`
 
 **Output:** D2 completa
 
@@ -183,48 +225,49 @@
 
 ### ☀️ Giorno 13 — Interpretabilità (D3)
 **Mattina (4h)**
-- [ ] Aprire `05_Interpretabilita.ipynb`
-- [ ] Implementare Grad-CAM per CNN custom e ResNet50 (libreria `tf-keras-vis` o codice da paper)
-- [ ] Generare Grad-CAM per i 4 criteri di selezione campioni:
-  - Predizioni corrette ad alta confidenza
-  - Predizioni errate su classi critiche
-  - Predizioni su test set degradato (originale vs degradato)
-  - Casi di disaccordo tra modelli
+- [ ] Creare `notebooks/06_Evaluation_D3.ipynb`
+- [ ] Cella di setup standard + caricamento modelli da `experiments/`
+- [ ] Implementare Grad-CAM per CNN custom e ResNet50 (libreria `tf-keras-vis` o codice dal paper di Selvaraju et al. 2017)
+- [ ] Salvare le funzioni in `src/interpretability.py`
+- [ ] Generare Grad-CAM per i **4 criteri di selezione campioni** (come da proposta):
+  1. Predizioni corrette ad alta confidenza
+  2. Predizioni errate sulle classi più critiche emerse dalla matrice di confusione
+  3. Predizioni sul test set degradato (confronto originale vs degradato)
+  4. Casi di disaccordo tra modelli sullo stesso input
 
 **Pomeriggio (4h)**
-- [ ] Estrarre attention maps dal ViT (la libreria `transformers` le espone)
-- [ ] Visualizzare le attention maps sui patch
+- [ ] Estrarre attention maps dal ViT (la libreria `transformers` le espone tramite `output_attentions=True`)
+- [ ] Visualizzare le attention maps sui patch 16×16
 - [ ] Confrontare visualmente Grad-CAM (CNN, ResNet50) vs attention maps (ViT) sugli stessi input
-- [ ] Sintesi finale dei risultati delle 3 domande (in chiusura del notebook)
+- [ ] Salvare le visualizzazioni in `results/figures/interpretability/`
 - [ ] Iniziare a scrivere la sezione D3 della relazione
-- [ ] Commit + push
+- [ ] Commit + push: `feat: D3 interpretabilità completata`
+
+**🔀 Checkpoint mini-ViT da zero:** se sei perfettamente in linea con il piano e ti restano almeno 8 ore di lavoro effettivo, promuovi il mini-ViT da zero a obbligatorio:
+- [ ] Creare `notebooks/03b_Training_MiniViT.ipynb`
+- [ ] Implementare in `src/models/mini_vit.py`: patch embedding + positional encoding + 2-3 transformer blocks + CLS token + classification head
+- [ ] Training su GTSRB (aspettativa: accuracy più bassa del ViT pre-trainato, ma è proprio quello il punto narrativo)
+- [ ] Confronto con il ViT pre-trainato → si lega bene alla D1
+- [ ] Aggiornare il README
 
 **Output:** D3 completa con visualizzazioni; tutta la parte sperimentale del progetto è terminata
 
 ---
 
-### ☀️ Giorno 14 — Buffer / Stretch goals / Pulizia notebook
-**Mattina (4h) — scegli in base al tempo disponibile**
-
-Opzione A — Se sei perfettamente in linea:
+### ☀️ Giorno 14 — Buffer, pulizia notebook, eventuali ritardi recuperati
+**Mattina (4h)**
 - [ ] Pulizia di tutti i notebook: rimuovere celle inutili, aggiungere markdown esplicativi
+- [ ] Verificare che ogni notebook abbia: titolo iniziale, descrizione dello scopo, sezioni interne riconoscibili (come da indicazioni prof)
 - [ ] Verificare che ogni notebook giri da zero senza errori (Restart Kernel & Run All)
-- [ ] Ottimizzare grafici per la relazione (font leggibili, colori coerenti)
-
-Opzione B — Stretch goal 1 (consigliata se hai 4+ ore avanzanti):
-- [ ] Aggiungere **MobileNetV2** come secondo modello transfer learning nel Notebook 2
-- [ ] Aggiungere riga nella tabella D1 e nella heatmap D2
-
-Opzione C — Stretch goal 2 (ambizioso):
-- [ ] Implementare **mini-ViT da zero** nel Notebook 3 (patch embedding + transformer blocks)
-- [ ] Training di prova e confronto con ViT pre-trainato
+- [ ] Ottimizzare grafici per la relazione (font leggibili, colori coerenti tra notebook)
 
 **Pomeriggio (4h)**
-- [ ] Comunque: rifinitura notebook
-- [ ] Verificare riproducibilità: clonare il repo in un'altra cartella e provare a far girare tutto
-- [ ] Commit + push finale del codice
+- [ ] Recupero di eventuali stretch goals NON ancora promossi (se hai saltato il checkpoint del Giorno 11 o 13)
+- [ ] Verificare riproducibilità: clonare il repo in un'altra cartella e provare a far girare tutto da zero
+- [ ] Aggiornare il README con eventuali stretch goals integrati durante il percorso
+- [ ] Commit + push: `chore: pulizia e finalizzazione notebook`
 
-**Output:** progetto sperimentale finalizzato, eventuali stretch goals aggiunti
+**Output:** progetto sperimentale finalizzato, repo pronto per consegna
 
 ---
 
@@ -267,7 +310,7 @@ Opzione C — Stretch goal 2 (ambizioso):
   8. Risultati D3 (esempi Grad-CAM e attention maps)
   9. Conclusioni
   10. Sviluppi futuri / domande
-- [ ] Backup finale di tutto: GitHub, Drive, PDF in locale
+- [ ] Backup finale di tutto: GitHub + PDF in locale
 - [ ] **Rendere il repo pubblico** (se previsto dalla consegna)
 
 **Output:** progetto completo e consegnabile 🎉
@@ -276,14 +319,14 @@ Opzione C — Stretch goal 2 (ambizioso):
 
 ## ⚠️ Piano B — se rimani indietro
 
-Il piano attuale è già nella versione "snella" (3 modelli obbligatori). Se a fine giorno 12 sei comunque in ritardo:
+Il piano già adotta la **Strategia 2** (3 modelli obbligatori + 2 stretch goals promovibili). Se a fine Giorno 12 sei in ritardo:
 
-1. **Niente stretch goals** (MobileNetV2 e mini-ViT da zero diventano "no go")
-2. **Ridurre tipi di degradazione in D2** — passa da 5 a 3 (blur, rumore, luminosità)
-3. **Limitare campioni Grad-CAM** — 2 categorie invece di 4
+1. **Niente promozioni stretch goals** ai checkpoint dei Giorni 11 e 13
+2. **Ridurre le 5 trasformazioni di D2 a 3** — scegliere le più realistiche (es. luminosità + sfocatura + rumore), saltare rotazioni e occlusioni. Lo spieghi nella relazione.
+3. **Limitare i campioni Grad-CAM** in D3 — 2 dei 4 criteri di selezione invece di tutti
 4. **Sezione "discussione" della relazione più sintetica** — tieni il rigore ma riduci il word count
 
-Meglio un progetto **completo e meno ricco** che uno ricco ma incompleto.
+Meglio un progetto **completo e meno ricco** che uno ricco ma incompleto. **Non tagliare nulla che sia stato dichiarato nella proposta consegnata al prof** — le 3 domande di ricerca e i 4 criteri di D3 sono vincolanti.
 
 ---
 
@@ -297,32 +340,53 @@ Meglio un progetto **completo e meno ricco** che uno ricco ma incompleto.
 
 ---
 
-## 📂 File `.gitignore` consigliato
+## 📂 File `.gitignore` consigliato (già implementato)
+
+Il `.gitignore` effettivo del progetto (creato nella Sera 1) è il seguente:
 
 ```
-# Dataset (troppo pesante)
-data/
+# Dataset (troppo pesante per git, ma teniamo il file di istruzioni)
+data/original/*
+!data/original/DOWNLOAD_INSTRUCTIONS.md
+data/processed/
 *.zip
 *.tar.gz
 
-# Modelli salvati (troppo pesanti)
-models/*.h5
-models/*.pth
-models/*.ckpt
+# Modelli salvati (pesanti) — convenzione experiments/exp_TIMESTAMP_nome/
+*.h5
+*.keras
+*.ckpt
+*.pth
+experiments/*/model*
+experiments/*/checkpoints/
 
-# Output Python
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
 .ipynb_checkpoints/
 
-# Sistema
+# Ambienti virtuali
+venv/
+env/
+.venv/
+
+# macOS
 .DS_Store
+.AppleDouble
+.LSOverride
+
+# Editor
 .vscode/
 .idea/
+*.swp
 
-# Risultati grandi
+# Output grandi e log
 results/large_outputs/
+*.log
+logs/
 ```
+
+**Nota:** la riga `!data/original/DOWNLOAD_INSTRUCTIONS.md` è un'**eccezione**: tutto in `data/original/` è ignorato eccetto il file con le istruzioni di download, che invece deve essere su GitHub per riproducibilità.
 
 ---
 

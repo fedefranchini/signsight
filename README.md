@@ -1,66 +1,94 @@
-# 🚦 SignSight
+# SignSight
 
 **Riconoscimento di cartelli stradali con CNN, Transfer Learning e Vision Transformer**
 
 Progetto d'esame di **Deep Learning**, Corso di Laurea in Informatica Applicata e Data Analytics (IADA) — Università degli Studi di Cagliari.
 
-## 📋 Le 3 domande di ricerca
+## Le 3 domande di ricerca
 
 1. **D1** — Quale approccio architetturale offre il miglior compromesso tra prestazioni e complessità nella classificazione di cartelli stradali?
 2. **D2** — Quanto sono robusti i modelli a condizioni reali di guida?
 3. **D3** — Cosa "vedono" i diversi modelli? Come si spiega la differenza di robustezza?
 
-## 🧠 Modelli confrontati
+## Modelli confrontati
 
-**Obbligatori:**
-- CNN custom (da zero)
-- ResNet50 (transfer learning da ImageNet)
-- ViT pre-trainato (HuggingFace)
+Il progetto confronta tre architetture di reti neurali per la classificazione di cartelli stradali.
 
-**Stretch goals (opzionali):**
-- MobileNetV2 (transfer learning leggero per confronto edge-vs-server)
-- Mini-ViT da zero (per approfondimento didattico)
+- **CNN**: architettura progettata da zero, addestrata interamente sul GTSRB
+- **ResNet50**: pre-trainata su ImageNet adattata tramite transfer learning
+- **ViT**: Vision Transformer pre-trainato su ImageNet, adattato tramite transfer learning
 
-## 📁 Struttura del progetto
+Tempo permettendo, sono previsti anche confronti con MobileNetV2 (per 
+valutare il trade-off tra accuracy e efficienza su dispositivi edge) e un 
+Vision Transformer implementato da zero (per analizzare le differenze con 
+la versione pre-addestrata).
 
-## 📊 Dataset
+## Dataset
 
-**GTSRB — German Traffic Sign Recognition Benchmark**
-- 43 classi di cartelli stradali
-- ~50.000 immagini
-- Fonte: [Kaggle](https://www.kaggle.com/datasets/meowmeowmeowmeowmeow/gtsrb-german-traffic-sign)
+- **Nome dataset**: **GTSRB — German Traffic Sign Recognition Benchmark**
+- **Fonte ufficiale**:  https://www.kaggle.com/datasets/meowmeowmeowmeowmeow/gtsrb-german-traffic-sign
+- **Dimensione**: ~640 MB
+- **Contenuto**: `43` classi di cartelli stradali tedeschi, ~50000 immagini
 
-## ⚙️ Setup ambiente (Mac Apple Silicon)
+Per le istruzioni di download vedere `data/original/DOWNLOAD_INSTRUCTIONS.md`.
+
+## Setup ambiente
+
+L'ambiente di sviluppo è basato su conda con Python 3.11. Le dipendenze 
+sono elencate in `requirements.txt`.
 
 ```bash
-# Clona environment esistente di Deep Learning (o crealo da zero con Python 3.10/3.11)
-conda create -n signsight --clone deep_learning
+conda create -n signsight python=3.11
 conda activate signsight
-
-# Pacchetti aggiuntivi richiesti
-pip install transformers tf-keras-vis seaborn
-
-# Kernel Jupyter
-python -m ipykernel install --user --name signsight --display-name "Python (signsight)"
-
-# Verifica GPU
-python -c "import tensorflow as tf; print('GPU:', tf.config.list_physical_devices('GPU'))"
+pip install -r requirements.txt
 ```
 
-## 🛠️ Stack tecnologico
+## Struttura del progetto
+
+```
+signsight/
+├── assets/          # Logo, slide, materiali di presentazione
+├── data/
+│   ├── original/    # Dataset GTSRB scaricato (gitignored, vedi DOWNLOAD_INSTRUCTIONS.md)
+│   └── processed/   # Dati pre-processati (gitignored)
+├── docs/            # Documenti di pianificazione (piano del progetto, todolist)
+├── experiments/     # Una sottocartella per ogni run di training
+├── notebooks/       # Notebook Jupyter del progetto
+├── results/         # Risultati finali
+│   ├── figures/     # Grafici e visualizzazioni
+│   ├── tables/      # Tabelle comparative
+│   └── predictions/ # Predizioni dei modelli
+├── src/             # Codice riutilizzato dai notebook
+├── README.md
+├── requirements.txt
+└── .gitignore
+```
+
+Il progetto segue le indicazioni di organizzazione fornite nel corso (struttura cartelle, naming degli esperimenti, separazione training/evaluation).
+
+## Ordine di esecuzione
+
+I notebook devono essere eseguiti nel seguente ordine numerico:
+
+1. `00_Preprocessing.ipynb` — analisi e preparazione del dataset
+2. `01_Training_CNN_Custom.ipynb` — addestramento CNN custom
+3. `02_Training_ResNet50.ipynb` — addestramento ResNet50
+4. `03_Training_ViT.ipynb` — addestramento ViT
+5. `04_Evaluation_D1.ipynb` — confronto modelli (D1)
+6. `05_Evaluation_D2.ipynb` — analisi robustezza (D2)
+7. `06_Evaluation_D3.ipynb` — interpretabilità (D3)
+
+I modelli addestrati vengono salvati in `experiments/`, i risultati finali in `results/`.
+
+## Dettagli tecnologici
 
 - **Framework**: Keras 3.14 / TensorFlow 2.18
-- **Hardware**: Apple Silicon (M4) con `tensorflow-metal`
 - **Editor**: VS Code con estensioni Python + Jupyter
 - **Linguaggio**: Python 3.11
 - **Versionamento**: Git + GitHub
 
-## 📚 Documenti di pianificazione
+Il progetto è sviluppato in locale su MacBook Pro M4 con tensorflow-metal per l'accelerazione GPU.
 
-Vedi la cartella `docs/`:
-- `Piano_Progetto_SignSight.md` — piano completo del progetto
-- `SignSight_TodoList.md` — to-do list giornaliera dettagliata
-
-## 👨‍🎓 Autore
+## Autore
 
 Federico Franchini — Università degli Studi di Cagliari
