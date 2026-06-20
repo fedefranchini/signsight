@@ -1,0 +1,44 @@
+# ===== Dataset (troppo pesante per git) =====
+data/original/
+data/processed/
+*.zip
+*.tar.gz
+
+# ===== Modelli salvati (pesanti) =====
+*.h5
+*.keras
+*.ckpt
+*.pth
+experiments/*/model*
+experiments/*/checkpoints/
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.ipynb_checkpoints/
+
+# ===== Ambienti virtuali =====
+venv/
+env/
+.venv/
+
+# ===== macOS =====
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# ===== Editor =====
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ===== Output grandi =====
+results/large_outputs/
+
+# ===== Log =====
+*.log
+logs/
