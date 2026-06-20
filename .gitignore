@@ -1,5 +1,6 @@
 # ===== Dataset (troppo pesante per git) =====
-data/original/
+data/original/*
+!data/original/DOWNLOAD_INSTRUCTIONS.md
 data/processed/
 *.zip
 *.tar.gz
