@@ -34,8 +34,7 @@ Per le istruzioni di download vedere `data/original/DOWNLOAD_INSTRUCTIONS.md`.
 
 ## Setup ambiente
 
-L'ambiente di sviluppo è basato su conda con Python 3.11. Le dipendenze 
-sono elencate in `requirements.txt`.
+L'ambiente di sviluppo è basato su conda con Python 3.11. Le librerie sono elencate in `requirements.txt`.
 
 ```bash
 conda create -n signsight python=3.11
@@ -49,22 +48,22 @@ pip install -r requirements.txt
 signsight/
 ├── assets/          # Logo, slide, materiali di presentazione
 ├── data/
-│   ├── original/    # Dataset GTSRB scaricato (gitignored, vedi DOWNLOAD_INSTRUCTIONS.md)
+│   ├── original/    # Dataset GTSRB scaricato (gitignored)
 │   └── processed/   # Dati pre-processati (gitignored)
 ├── docs/            # Documenti di pianificazione (piano del progetto, todolist)
 ├── experiments/     # Una sottocartella per ogni run di training
 ├── notebooks/       # Notebook Jupyter del progetto
 ├── results/         # Risultati finali
 │   ├── figures/     # Grafici e visualizzazioni
-│   ├── tables/      # Tabelle comparative
+│   ├── tables/      # Tabelle
 │   └── predictions/ # Predizioni dei modelli
 ├── src/             # Codice riutilizzato dai notebook
-├── README.md
-├── requirements.txt
-└── .gitignore
+├── README.md        # File presentazione progetto
+├── requirements.txt # Librerie utilizzate
+└── .gitignore       # Indica file directory da escludere dal repository Git
 ```
 
-Il progetto segue le indicazioni di organizzazione fornite nel corso (struttura cartelle, naming degli esperimenti, separazione training/evaluation).
+Il progetto segue le indicazioni di organizzazione fornite nel corso.
 
 ## Ordine di esecuzione
 
