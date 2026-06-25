@@ -70,7 +70,7 @@ Il progetto segue le indicazioni di organizzazione fornite nel corso.
 I notebook devono essere eseguiti nel seguente ordine numerico:
 
 1. `00_Preprocessing.ipynb` — analisi e preparazione del dataset
-2. `01_Training_CNN_Custom.ipynb` — addestramento CNN custom
+2. `01_Training_CNN.ipynb` — addestramento CNN 
 3. `02_Training_ResNet50.ipynb` — addestramento ResNet50
 4. `03_Training_ViT.ipynb` — addestramento ViT
 5. `04_Evaluation_D1.ipynb` — confronto modelli (D1)
