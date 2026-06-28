@@ -9,7 +9,9 @@
 
 ## 1. Scenario e Obiettivo
 
-Si considera un sistema di assistenza alla guida in cui una videocamera di bordo acquisisce immagini della strada durante la marcia. Poiché i cartelli stradali possono apparire in condizioni eterogenee, il loro riconoscimento automatico e affidabile è una sfida per la sicurezza. Si propone un sistema basato sul deep learning che analizza l'immagine di un cartello e ne predice la categoria, confrontando approcci architetturali diversi per individuare la soluzione più accurata e robusta.
+Si considera un sistema di assistenza alla guida (ADAS) in cui una videocamera di bordo acquisisce immagini della strada durante la marcia. Poiché i cartelli stradali possono apparire in condizioni eterogenee, il loro riconoscimento automatico e affidabile è una sfida critica per la sicurezza. Si propone un sistema basato sul deep learning che analizza l'immagine di un cartello e ne predice la categoria, confrontando approcci architetturali diversi per individuare la soluzione più accurata, robusta e adatta a un contesto safety-critical reale.
+
+Un aspetto distintivo del progetto è l'analisi della **capacità dei modelli di riconoscere i propri limiti operativi**: in un veicolo autonomo, un classificatore che sa astenersi in condizioni di incertezza è più sicuro di uno ad alta accuratezza ma overconfident.
 
 ---
 
@@ -19,51 +21,40 @@ Si considera un sistema di assistenza alla guida in cui una videocamera di bordo
 
 L'obiettivo è confrontare diverse architetture di deep learning sul dataset in condizioni standard, per determinarne il miglior compromesso tra accuratezza e complessità. Sono incluse attività di preprocessing, addestramento, validazione e test.
 
-**Modelli confrontati (nei notebook, non dichiarati nel titolo della domanda):**
+**Modelli confrontati:**
 
-Il progetto adotta la **Strategia 2** (3 modelli obbligatori + 2 stretch goals promovibili a checkpoint).
+| Modello | Tipo | Note |
+|---------|------|------|
+| CNN Custom (GAP + Aug) | Costruita da zero | 3 blocchi Conv+Pool+BN+Dropout, GAP, 138K parametri |
+| ResNet50 | Transfer Learning | Pesi ImageNet, fine-tuning conv5_x |
+| Mini-ViT | Vision Transformer (da zero) | Patch embedding, multi-head self-attention, CLS token |
+| ViT pre-trainato | Vision Transformer | Fine-tuning da HuggingFace `google/vit-base-patch16-224` |
 
-| Modello | Tipo | Stato | Note |
-|---------|------|-------|------|
-| CNN Custom | Costruita da zero | ✅ Obbligatorio | Architettura progettata manualmente, sperimentazione su profondità, filtri, dropout, batch normalization |
-| ResNet50 | Transfer Learning (CNN) | ✅ Obbligatorio | Pesi pre-trainati su ImageNet (`keras.applications.ResNet50`), fine-tuning. Architettura citata nelle slide del corso |
-| ViT pre-trainato | Transfer Learning (Transformer) | ✅ Obbligatorio | `google/vit-base-patch16-224` da Hugging Face Transformers, fine-tuning su GTSRB |
-| MobileNetV2 | Transfer Learning (CNN) | ⭐ Stretch goal | Architettura leggera per edge/mobile, narrativa "modello da bordo veicolare". Promosso a obbligatorio a fine Giorno 11 se D1 è completata in orario |
-| Mini-ViT | Vision Transformer (da zero) | ⭐ Stretch goal | Implementazione semplificata di patch embedding, self-attention, classification token. Promosso a obbligatorio a fine Giorno 13 se D2 e D3 sono completate in linea |
-
-**Nota terminologica:** sia ResNet50 sia ViT pre-trainato applicano il paradigma del **transfer learning** — la differenza è nell'architettura sottostante (CNN convoluzionale vs Transformer attentivo), non nella tecnica di adattamento. La CNN Custom invece è addestrata da zero senza pesi pre-trainati.
-
-**Metriche:** accuracy bilanciata, F1-score (macro), numero di parametri, FLOPs, tempo di inferenza, curve di training.
+**Metriche:** accuracy, F1-score (macro), numero di parametri, curve di training, confusion matrix, per-class accuracy.
 
 ---
 
-### D2 — Quanto sono robusti i modelli a condizioni reali di guida?
+### D2 — Quanto sono robusti i modelli a condizioni reali di guida, e sanno riconoscere quando non sono affidabili?
 
-L'obiettivo è verificare se i modelli rimangono affidabili con immagini simili a quelle acquisite in condizioni di guida reali. Sono applicate trasformazioni alle immagini che simulano scenari concreti: variazioni di luminosità dovute a sovraesposizione solare o scarsa illuminazione notturna, rotazioni causate da videocamera non allineata o da cartelli inclinati per usura, sfocatura indotta dall'alta velocità o da condizioni meteorologiche avverse quali pioggia e nebbia, occlusioni parziali dovute ad adesivi, vegetazione o cartelli sovrapposti, e rumore introdotto da sensori di bassa qualità. Le prestazioni vengono confrontate tra test set originale e test set modificato tramite metriche di classificazione, al fine di quantificare l'effettiva affidabilità dei modelli in contesti non ideali.
+L'obiettivo è duplice:
 
-**Output atteso:** heatmap modello × tipo di degradazione con valori di accuracy, analisi del calo per classe.
+**D2a — Robustezza:** verificare se i modelli rimangono affidabili con immagini degradate che simulano scenari concreti di guida: variazioni di luminosità (sovraesposizione solare, notte), rotazioni (videocamera non allineata, cartelli usurati), sfocatura (alta velocità, pioggia, nebbia), occlusioni parziali (adesivi, vegetazione), rumore (sensori di bassa qualità). Le prestazioni sono confrontate tra test set originale e test set degradato tramite una heatmap modello × tipo di degradazione.
 
-**Le 5 trasformazioni di degradazione applicate** (come da proposta consegnata):
-1. **Variazioni di luminosità** (sovraesposizione / scarsa illuminazione)
-2. **Rotazioni** (videocamera non allineata, cartelli inclinati)
-3. **Sfocatura** (blur gaussiano per alta velocità / meteo avverso)
-4. **Occlusioni parziali** (mask random per adesivi / vegetazione)
-5. **Rumore gaussiano** (sensori di bassa qualità)
+**D2b — Uncertainty Quantification:** analizzare se i modelli sono in grado di segnalare incertezza nelle situazioni in cui sono meno affidabili. Si applica **Monte Carlo Dropout** (attivazione del dropout anche in inferenza, N=30 forward pass) per stimare l'incertezza predittiva, e si definisce una **soglia di rifiuto** oltre la quale il sistema si astiene dalla classificazione. Si misura la curva **Accuracy-Coverage**: al variare della percentuale di immagini accettate, come cambia l'accuracy su quelle accettate? Un sistema ideale per ADAS massimizza l'accuracy sulle predizioni che emette, cedendo il controllo al driver sulle restanti.
+
+**Output atteso:** heatmap robustezza, curva Accuracy-Coverage per ogni modello, analisi delle classi più incerte.
 
 ---
 
 ### D3 — Cosa "vedono" i diversi modelli? Come si spiega la differenza di robustezza?
 
-L'obiettivo è interpretare e spiegare il comportamento dei diversi modelli per comprendere su quali regioni dell'immagine si basano le loro predizioni e per giustificare le differenze di accuratezza e robustezza emerse nelle domande precedenti. A tale scopo si applicano **mappe di attivazione (Grad-CAM)** alle architetture convoluzionali e la **visualizzazione delle attention maps** per le architetture attenzionali.
+L'obiettivo è interpretare e spiegare il comportamento dei diversi modelli per comprendere su quali regioni dell'immagine si basano le predizioni e per giustificare le differenze emerse in D1 e D2. Si applicano **mappe di attivazione (Grad-CAM)** alle architetture convoluzionali e la **visualizzazione delle attention maps** per le architetture attenzionali. Si analizza anche la correlazione tra incertezza (D2b) e pattern di attivazione: i modelli con alta incertezza su un campione attivano regioni meno discriminative?
 
-I campioni su cui verranno applicate tali tecniche saranno:
-
-1. **Predizioni corrette ad alta confidenza** sul test set originale
-2. **Predizioni errate** sulle classi più critiche emerse dalla matrice di confusione
-3. **Predizioni sul test set degradato** confrontate con le corrispondenti immagini originali
-4. **Casi di disaccordo tra modelli** sullo stesso input
-
-In questo modo sarà possibile osservare come l'attenzione dei modelli si distribuisca in condizioni standard, come si modifichi quando le immagini in input vengono perturbate e come differisca tra architetture a parità di input.
+**Criteri di selezione campioni:**
+1. Predizioni corrette ad alta confidenza sul test set originale
+2. Predizioni errate sulle classi più critiche emerse dalla matrice di confusione
+3. Predizioni sul test set degradato (originale vs degradato, confronto diretto)
+4. Casi di disaccordo tra modelli sullo stesso input
 
 ---
 
@@ -74,8 +65,9 @@ In questo modo sarà possibile osservare come l'attenzione dei modelli si distri
 - **Fonte:** Kaggle (https://www.kaggle.com/datasets/meowmeowmeowmeowmeow/gtsrb-german-traffic-sign)
 - **Dimensione:** ~50.000 immagini
 - **Classi:** 43 categorie di cartelli stradali
-- **Caratteristiche:** condizioni reali con variazioni di illuminazione, occlusione, distorsione prospettica e motion blur
-- **Compatibilità:** i cartelli tedeschi seguono la Convenzione di Vienna, quindi sono altamente simili a quelli italiani
+- **Split usato:** train 31.367 / val 7.842 / test 12.630 — pixel [0,1] float32, label sparse int [0,42]
+- **Risoluzione preprocessata:** 48×48 (base), 160×160 (ResNet50), 224×224 (ViT pre-trainato)
+- **Compatibilità:** i cartelli tedeschi seguono la Convenzione di Vienna, altamente simili a quelli italiani
 
 ---
 
@@ -83,14 +75,12 @@ In questo modo sarà possibile osservare come l'attenzione dei modelli si distri
 
 | Componente | Strumento |
 |-----------|-----------|
-| Framework | **Keras 3.14 / TensorFlow 2.18** |
-| Ambiente di esecuzione | **Locale su Mac M4** con `tensorflow-metal` (GPU Apple Silicon) |
-| Editor | **VS Code** con estensioni Python + Jupyter |
-| Gestore ambienti | **conda** (env dedicato `signsight`, Python 3.11) |
-| Storage dati | **Filesystem locale** (cartella `~/Projects/signsight/data/`) |
-| Versionamento codice | **Git + GitHub** (repository privato `signsight`) |
-| Linguaggio | Python 3.11 |
-| Librerie principali | tensorflow, keras, numpy, pandas, matplotlib, seaborn, scikit-learn, transformers (HuggingFace), tf-keras-vis (per Grad-CAM) |
+| Framework | **Keras / TensorFlow 2.x** |
+| Ambiente di esecuzione | **Mac M4 con tensorflow-metal** (training principale) |
+| Storage dati | **Google Drive** + locale |
+| Versionamento codice | **Git + GitHub** (repo privato `signsight`) |
+| Linguaggio | Python 3 |
+| Librerie principali | tensorflow, keras, numpy, pandas, matplotlib, seaborn, scikit-learn, transformers (HuggingFace), tf-keras-vis (Grad-CAM) |
 
 ---
 
@@ -102,66 +92,65 @@ In questo modo sarà possibile osservare come l'attenzione dei modelli si distri
 | CNN custom (architettura + training loop) | ✅ | |
 | Training loop (loss, optimizer, scheduler, early stopping, logging) | ✅ | |
 | Metriche, confusion matrix, visualizzazioni | ✅ | |
-| Augmentation per robustezza (blur, rumore, occlusione) | ✅ | |
-| Mini-ViT implementato da zero (se stretch goal) | ✅ | |
+| Augmentation per robustezza (blur, rumore, occlusione, luminosità, rotazione) | ✅ | |
+| Mini-ViT implementato da zero | ✅ | |
 | Grad-CAM e visualizzazione attention maps | ✅ | |
-| Pesi ImageNet per ResNet50 (e MobileNetV2 se stretch) | | ✅ |
+| MC Dropout (uncertainty quantification) | ✅ | |
+| Temperature Scaling (calibrazione) | ✅ | |
+| Curva Accuracy-Coverage | ✅ | |
+| Pesi ImageNet per ResNet50 | | ✅ |
 | Pesi pre-trainati ViT (HuggingFace) | | ✅ |
 
 ---
 
 ## 6. Struttura dei Notebook
 
-Il progetto segue lo schema **preprocessing → training (uno per modello) → evaluation (uno per domanda di ricerca)**, in coerenza con le indicazioni del corso che chiedono separazione tra notebook di training e di evaluation.
-
 | # | Notebook | Contenuto | Domanda |
 |---|----------|-----------|---------|
-| 0 | `00_Preprocessing.ipynb` | Analisi esplorativa GTSRB: distribuzione classi, visualizzazione campioni, statistiche. Preprocessing: resize, normalizzazione, split train/val/test. Salvataggio in `data/processed/`. | Preparatorio |
-| 1 | `01_Training_CNN_Custom.ipynb` | Progettazione CNN da zero. Esperimenti con profondità, kernel size, dropout, batch norm, learning rate. Training completo con early stopping e scheduler. Salvataggio in `experiments/exp_TIMESTAMP_cnn_custom/`. | D1 |
-| 2 | `02_Training_ResNet50.ipynb` | Transfer learning di ResNet50: feature extraction + fine-tuning. Salvataggio in `experiments/exp_TIMESTAMP_resnet50/`. | D1 |
-| 3 | `03_Training_ViT.ipynb` | Transfer learning di `google/vit-base-patch16-224` (Hugging Face). Salvataggio in `experiments/exp_TIMESTAMP_vit/`. | D1 |
-| 4 | `04_Evaluation_D1.ipynb` | Lettura modelli da `experiments/`. Tabella comparativa: accuracy, F1 macro, # parametri, FLOPs, tempo training, tempo inferenza. Confusion matrices. Output in `results/`. | D1 |
-| 5 | `05_Evaluation_D2.ipynb` | Generazione dei 5 test set degradati (luminosità, rotazioni, sfocatura, occlusioni, rumore). Valutazione dei 3 modelli. Heatmap modello × degradazione. | D2 |
-| 6 | `06_Evaluation_D3.ipynb` | Grad-CAM su CNN custom e ResNet50, attention maps sul ViT. Analisi sui 4 criteri di selezione campioni come da proposta. | D3 |
-
-**Sintesi finale**: le conclusioni complessive del progetto e la risposta formale alle 3 domande vengono presentate direttamente nella **relazione PDF**, che ha le sezioni D1, D2, D3 con tabelle e grafici importati da `results/`.
+| 0 | `00_preprocessing.ipynb` | EDA GTSRB: distribuzione classi, statistiche, visualizzazioni. Preprocessing: resize, normalizzazione, split train/val/test. | Preparatorio |
+| 1 | `01_training_CNN_1.ipynb` | CNN custom da zero: 4 esperimenti (baseline, +aug, +GAP, GAP+aug). Modello selezionato: Esp.4 GAP+Aug. | D1 |
+| 2 | `02_training_ResNet50.ipynb` | ResNet50: feature extraction (testa minimale, testa potenziata) + fine-tuning conv5_x. Ablation a 160×160 e 224×224. | D1 |
+| 3 | `03_training_ViT.ipynb` | Mini-ViT da zero (patch embedding, MHA, CLS token). ViT pre-trainato HuggingFace fine-tuning. | D1 |
+| 4 | `04_evaluation_D1.ipynb` | Evaluation comparativa su test set: tutti i modelli, confusion matrix, per-class accuracy, tabella riepilogativa D1. | D1 |
+| 5 | `05_robustezza_uncertainty.ipynb` | D2a: 5 degradazioni, heatmap modello×degradazione. D2b: MC Dropout, soglia di rifiuto, curva Accuracy-Coverage. | D2 |
+| 6 | `06_interpretabilita.ipynb` | Grad-CAM su CNN e ResNet50, attention maps su ViT. Correlazione con incertezza D2b. 4 criteri di selezione campioni. | D3 |
+| 7 | `07_confronto_finale.ipynb` | Sintesi risultati D1+D2+D3, Temperature Scaling post-processing, risposta formale alle 3 domande, conclusioni. | Tutte |
 
 ---
 
-## 7. Timeline (10 sere + 6 giorni interi)
+## 7. Timeline (giorni 28 giugno — 8 luglio 2026)
 
-| Fase | Quando | Attività | Stato |
-|------|--------|----------|-------|
-| Setup ambiente locale (Mac M4) | Sera 1 | Ambiente conda, TensorFlow+Metal, struttura cartelle, GitHub, dataset scaricato, README | ✅ Completata |
-| EDA + Preprocessing | Sere 2-3 | Notebook 0 — analisi e preparazione dati, split, salvataggio in `data/processed/` | ⬜ |
-| Training CNN custom (architettura) | Sera 4 | Notebook 1 — design e prime prove | ⬜ |
-| Training CNN custom (tuning) | Sera 5 | Notebook 1 — training completo, salvataggio esperimento | ⬜ |
-| Training ResNet50 (feature extraction) | Sera 6 | Notebook 2 — head training | ⬜ |
-| Training ResNet50 (fine-tuning) | Sera 7 | Notebook 2 — sblocco layer e fine-tuning, salvataggio esperimento | ⬜ |
-| Studio ViT (teoria + setup) | Sera 8 | Lettura paper, scheletro Notebook 3, setup HuggingFace | ⬜ |
-| Training ViT (preparazione) | Sera 9 | Image processor HF, data pipeline ViT, primo forward pass | ⬜ |
-| Training ViT (training iniziale) | Sera 10 | Prime epoche, stima tempi, salvataggio iniziale | ⬜ |
-| Training ViT (completamento) + Evaluation D1 | Giorno 11 | Notebook 3 completo, Notebook 4 (confronto D1), output in `results/`. **🔀 Checkpoint MobileNetV2** | ⬜ |
-| Evaluation D2 (Robustezza) | Giorno 12 | Notebook 5 completo, 5 trasformazioni × 3 modelli, heatmap | ⬜ |
-| Evaluation D3 (Interpretabilità) | Giorno 13 | Notebook 6 completo (Grad-CAM + attention maps). **🔀 Checkpoint mini-ViT** | ⬜ |
-| Buffer / Stretch goals / Pulizia | Giorno 14 | Eventuale promozione stretch goals, pulizia notebook, verifica riproducibilità | ⬜ |
-| Relazione | Giorno 15 | Documento PDF — sezioni D1, D2, D3 + conclusioni | ⬜ |
-| Slide + finalizzazione | Giorno 16 | Presentazione finale, consegna | ⬜ |
+| Data | Giorno | Attività | Notebook | Output |
+|------|--------|----------|----------|--------|
+| 27 giu | **Oggi** | Sera 8: chiusura ResNet50 (Esp.3 a 224×224 FE+FT) | 02 | ResNet50 completo |
+| 28 giu | Giorno 1 | Mini-ViT da zero | 03a | mini-ViT funzionante |
+| 29 giu | Giorno 2 | ViT pre-trainato HuggingFace | 03b | ViT fine-tuned |
+| 30 giu | Giorno 3 | Evaluation D1 comparativa: test set, confusion matrix, tabella | 04 | D1 chiusa |
+| 1 lug | Giorno 4 | D2a: robustezza (5 degradazioni, heatmap) | 05 | heatmap robustezza |
+| 2 lug | Giorno 5 | **D2b: MC Dropout + soglia rifiuto + curva Accuracy-Coverage** | 05 | curva A-C per ogni modello |
+| 3 lug | Giorno 6 | D3: Grad-CAM + attention maps + correlazione uncertainty | 06 | visualizzazioni interpretabilità |
+| 4 lug | Giorno 7 | Confronto finale + Temperature Scaling + pulizia notebook | 07 | tutti i notebook finalizzati |
+| 5 lug | Giorno 8 | Relazione — prima metà (intro, dataset, D1, D2) | — | bozza relazione p.1 |
+| 6 lug | Giorno 9 | Relazione — seconda metà (D3, uncertainty, conclusioni) | — | bozza relazione p.2 |
+| 7 lug | Giorno 10 | Slide (12-15) + revisione relazione + backup | — | presentazione completa |
+| 8 lug | Giorno 11 | Buffer: fix finali, pulizia repo, **consegna entro 23:59** | — | 🎯 consegna |
 
-**Checkpoint di promozione stretch goals (Strategia 2):**
-- **Fine Giorno 11**: se D1 è completata in orario e restano ~4 ore di lavoro, si promuove **MobileNetV2** a modello obbligatorio (si aggiunge un notebook `02b_Training_MobileNetV2.ipynb` e una riga in tabella D1).
-- **Fine Giorno 13**: se D2 e D3 sono completate in linea e restano ~8 ore di lavoro, si promuove **mini-ViT da zero** a modello obbligatorio (si aggiunge un notebook `03b_Training_MiniViT.ipynb`).
+### 🚀 Bonus (se una giornata va veloce)
 
-(Vedi il documento separato `SignSight_TodoList.md` per la suddivisione dettagliata ora per ora.)
+| Priorità | Bonus | Stima | Dove si inserisce |
+|----------|-------|-------|-------------------|
+| ⭐⭐⭐ | **Per-class uncertainty analysis** — quali classi generano più incertezza? Sovrapposizione con classi con Grad-CAM peggiore | ~2h | Giorno 6, sezione aggiuntiva 06 |
+| ⭐⭐ | **Out-of-Distribution detection** — cartelli americani o immagini random: il sistema ha alta incertezza? | ~4h | Giorno 5, sezione aggiuntiva 05 |
+| ⭐ | **Deep Ensemble informale** — aggrega le predizioni dei 3 modelli principali, confronta con singolo modello | ~2h | Giorno 7, sezione aggiuntiva 07 |
 
 ---
 
 ## 8. Deliverable finali
 
-1. **Notebook Jupyter** — 7 notebook puliti e commentati, riproducibili
-2. **Relazione PDF** — documento strutturato con introduzione, metodologia, risultati per ciascuna domanda, conclusioni
-3. **Presentazione (10-15 slide)** — sintesi visiva del progetto per la difesa orale
-4. **Repository GitHub** — pubblico a fine progetto, contenente tutto il codice
+1. **Notebook Jupyter** — 8 notebook puliti, commentati e riproducibili
+2. **Relazione PDF** — strutturata su 3 domande di ricerca + sezione uncertainty
+3. **Presentazione (12-15 slide)** — sintesi visiva per la difesa orale
+4. **Repository GitHub** — pubblico a fine progetto
 
 ---
 
@@ -169,15 +158,29 @@ Il progetto segue lo schema **preprocessing → training (uno per modello) → e
 
 | Argomento del corso | Dove nel progetto |
 |--------------------|-------------------|
-| Settimana 02: Deep Learning on Images | D1: CNN, architetture, Vision Transformer |
-| Settimana 10: Responsible Deep Learning | D3: Grad-CAM, attention maps, interpretabilità |
+| Settimana S02: Deep Learning on Images | D1: CNN, Transfer Learning, Vision Transformer |
+| Settimana S08: Deep Generative Learning | Background concettuale per uncertainty (distribuzioni latenti) |
+| Settimana S10: Responsible Deep Learning | D2b: MC Dropout, calibrazione, selective prediction; D3: Grad-CAM, attention maps |
 
 ---
 
-## 10. Riferimenti
+## 10. Cose importanti da ricordare
+
+- Federico scrive a mano README, DOWNLOAD_INSTRUCTIONS e relazione (no contenuto generato da Claude)
+- La proposta consegnata al prof è vincolante per le 3 domande di ricerca e i 4 criteri D3 — l'uncertainty si inserisce dentro D2 senza modificare la struttura formale
+- Possibile contaminazione D2 (rotation in augmentation CNN) ancora in sospeso con il prof → se confermato, usare Esp.3 CNN (GAP senza aug) come modello di riferimento per D2
+- Cartelle esperimenti ResNet da pulire: `exp_20260626_125726_*` e `exp_20260626_130331_*` (abortiti, sostituiti)
+- Valori >99% su val_accuracy vicini al limite umano GTSRB (~98.4%): documentare come segnale di rigore metodologico, verificare definitivamente su test set in notebook 04
+- Convenzione esperimenti: `experiments/exp_YYYYMMDD_HHMMSS_nome/` con `config.json` + `model.keras` + `training_log.csv`
+
+---
+
+## 11. Riferimenti
 
 - Stallkamp, J. et al. (2012). *Man vs. computer: Benchmarking machine learning algorithms for traffic sign recognition.* Neural Networks.
 - He, K. et al. (2016). *Deep Residual Learning for Image Recognition.* CVPR.
-- Tan, M. & Le, Q. (2019). *EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks.* ICML.
 - Dosovitskiy, A. et al. (2020). *An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale.* ICLR.
+- Gal, Y. & Ghahramani, Z. (2016). *Dropout as a Bayesian Approximation: Representing Model Uncertainty in Deep Learning.* ICML.
+- Geifman, Y. & El-Yaniv, R. (2017). *Selective Prediction in Deep Neural Networks.* NeurIPS.
+- Guo, C. et al. (2017). *On Calibration of Modern Neural Networks.* ICML.
 - Selvaraju, R. R. et al. (2017). *Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization.* ICCV.

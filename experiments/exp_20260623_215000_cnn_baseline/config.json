@@ -1,0 +1,59 @@
+{
+  "experiment_name": "exp_20260623_215000_cnn_baseline",
+  "model": "CNN_baseline",
+  "architecture": {
+    "input_shape": [
+      48,
+      48,
+      3
+    ],
+    "blocks": [
+      {
+        "filters": 32,
+        "kernel_size": 3,
+        "pool": 2,
+        "dropout": 0.25
+      },
+      {
+        "filters": 64,
+        "kernel_size": 3,
+        "pool": 2,
+        "dropout": 0.25
+      },
+      {
+        "filters": 128,
+        "kernel_size": 3,
+        "pool": 2,
+        "dropout": 0.25
+      }
+    ],
+    "dense_units": 256,
+    "dense_dropout": 0.5,
+    "num_classes": 43,
+    "batch_normalization": true
+  },
+  "training": {
+    "optimizer": "Adam",
+    "learning_rate": 0.001,
+    "loss": "sparse_categorical_crossentropy",
+    "batch_size": 64,
+    "epochs": 50,
+    "early_stopping_patience": 4
+  },
+  "data": {
+    "X_train_shape": [
+      31367,
+      48,
+      48,
+      3
+    ],
+    "X_val_shape": [
+      7842,
+      48,
+      48,
+      3
+    ],
+    "num_classes": 43
+  },
+  "seed": 42
+}

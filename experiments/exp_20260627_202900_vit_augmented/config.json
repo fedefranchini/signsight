@@ -1,0 +1,43 @@
+{
+  "experiment_name": "exp_20260627_202900_vit_augmented",
+  "model": "ViT_custom",
+  "architecture": {
+    "image_size": 48,
+    "patch_size": 8,
+    "num_patches": 36,
+    "embed_dim": 128,
+    "num_heads": 4,
+    "num_blocks": 4,
+    "mlp_dim": 256,
+    "dropout_rate": 0.1,
+    "classification": "CLS token (posizione 0 della sequenza)"
+  },
+  "training": {
+    "optimizer": "Adam",
+    "learning_rate": 0.001,
+    "batch_size": 64,
+    "epochs": 50,
+    "early_stopping_patience": 4,
+    "data_augmentation": true,
+    "augmentations": [
+      "RandomRotation(0.05)",
+      "RandomZoom(0.1)"
+    ]
+  },
+  "data": {
+    "X_train_shape": [
+      31367,
+      48,
+      48,
+      3
+    ],
+    "X_val_shape": [
+      7842,
+      48,
+      48,
+      3
+    ],
+    "num_classes": 43
+  },
+  "seed": 42
+}

@@ -1,0 +1,69 @@
+{
+  "experiment_name": "exp_20260626_194308_resnet50_fine_tuning",
+  "model": "ResNet50",
+  "architecture": {
+    "backbone": "ResNet50",
+    "backbone_weights": "imagenet (fine-tuned)",
+    "unfrozen_stage": "conv5_x",
+    "backbone_trainable_layers": 32,
+    "backbone_total_layers": 175,
+    "input_shape": [
+      160,
+      160,
+      3
+    ],
+    "head": [
+      {
+        "type": "GlobalAveragePooling2D"
+      },
+      {
+        "type": "Dense",
+        "units": 128,
+        "activation": null
+      },
+      {
+        "type": "BatchNormalization"
+      },
+      {
+        "type": "LeakyReLU",
+        "alpha": 0.3
+      },
+      {
+        "type": "Dropout",
+        "rate": 0.5
+      },
+      {
+        "type": "Dense",
+        "units": 43,
+        "activation": "softmax"
+      }
+    ],
+    "preprocessing": "tf.keras.applications.resnet50.preprocess_input (in-graph)",
+    "starting_weights": "from exp_1bis_resnet50_feature_extraction_v2"
+  },
+  "training": {
+    "optimizer": "Adam",
+    "learning_rate": 1e-05,
+    "loss": "sparse_categorical_crossentropy",
+    "batch_size": 64,
+    "epochs": 50,
+    "early_stopping_patience": 4,
+    "monitor": "val_loss"
+  },
+  "data": {
+    "X_train_shape": [
+      31367,
+      160,
+      160,
+      3
+    ],
+    "X_val_shape": [
+      7842,
+      160,
+      160,
+      3
+    ],
+    "num_classes": 43
+  },
+  "seed": 42
+}
