@@ -318,7 +318,7 @@ Priorità di taglio in ordine:
 
 ---
 
-## 📊 Risultati ottenuti (aggiornato 27 giugno)
+## 📊 Risultati ottenuti (aggiornato 30 giugno)
 
 | Modello | Params | val_loss | val_accuracy | Esperimento |
 |---------|--------|----------|-------------|-------------|
@@ -331,7 +331,9 @@ Priorità di taglio in ordine:
 | **ResNet50 FT conv5_x 160 ← selezionato** | **15.2M** | **0.0159** | **99.53%** | `exp_20260626_194308_resnet50_fine_tuning` |
 | ResNet50 FE 224 | ~268K | TODO | TODO | in corso |
 | ResNet50 FT 224 | ~15.2M | TODO | TODO | da fare |
-| Mini-ViT | TBD | TBD | TBD | da fare |
-| ViT pre-trainato | ~86M | TBD | TBD | da fare |
+| Mini-ViT baseline | TBD | 0.0610 | 98.27% | `exp_20260627_190752_vit_baseline` |
+| **Mini-ViT + Aug ← selezionato** | **TBD** | **0.0441** | **98.71%** | `exp_20260627_202900_vit_augmented` |
+| ViT pre-trainato — FE (testa lineare) | 33K | 0.449 | 85.58% | `exp_20260628_134119_vit_pretrained_feature_extraction` |
+| **ViT pre-trainato — FT (4 blocchi) ← selezionato** | **28.4M** | **0.0107** | **99.69%** | `exp_20260629_021256_vit_pretrained_fine_tuning` |
 
 **In bocca al lupo! 🚦🎯**
