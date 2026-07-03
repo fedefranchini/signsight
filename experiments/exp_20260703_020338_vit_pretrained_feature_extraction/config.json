@@ -1,0 +1,56 @@
+{
+  "experiment_name": "exp_20260703_020338_vit_pretrained_feature_extraction",
+  "model": "ViT_pretrained",
+  "architecture": {
+    "backbone": "ViT-Base/16 (keras-hub)",
+    "backbone_preset": "vit_base_patch16_224_imagenet",
+    "backbone_weights": "imagenet",
+    "backbone_trainable": false,
+    "input_shape": [
+      224,
+      224,
+      3
+    ],
+    "patch_size": 16,
+    "num_patches": 196,
+    "classification": "CLS token (posizione 0 della sequenza)",
+    "head": [
+      {
+        "type": "Dropout",
+        "rate": 0.5
+      },
+      {
+        "type": "Dense",
+        "units": 43,
+        "activation": "softmax"
+      }
+    ],
+    "preprocessing": "resize 48->224 + normalizzazione [0,1]->[-1,1] (tf.data on-the-fly)"
+  },
+  "training": {
+    "optimizer": "Adam",
+    "learning_rate": 0.001,
+    "loss": "sparse_categorical_crossentropy",
+    "batch_size": 32,
+    "epochs": 30,
+    "early_stopping_patience": 4,
+    "monitor": "val_loss",
+    "data_augmentation": false
+  },
+  "data": {
+    "X_train_shape": [
+      31350,
+      48,
+      48,
+      3
+    ],
+    "X_val_shape": [
+      7859,
+      48,
+      48,
+      3
+    ],
+    "num_classes": 43
+  },
+  "seed": 42
+}

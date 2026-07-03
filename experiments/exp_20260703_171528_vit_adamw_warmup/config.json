@@ -1,0 +1,47 @@
+{
+  "experiment_name": "exp_20260703_171528_vit_adamw_warmup",
+  "model": "ViT_custom",
+  "architecture": {
+    "image_size": 48,
+    "patch_size": 8,
+    "num_patches": 36,
+    "embed_dim": 128,
+    "num_heads": 4,
+    "num_blocks": 4,
+    "mlp_dim": 256,
+    "dropout_rate": 0.1,
+    "classification": "CLS token (posizione 0 della sequenza)"
+  },
+  "training": {
+    "optimizer": "AdamW",
+    "max_learning_rate": 0.001,
+    "min_learning_rate": 1e-05,
+    "lr_schedule": "Warmup Cosine Decay",
+    "warmup_epochs": 5,
+    "weight_decay": 0.0001,
+    "batch_size": 64,
+    "epochs": 80,
+    "early_stopping_patience": 8,
+    "data_augmentation": true,
+    "augmentations": [
+      "RandomRotation(0.05)",
+      "RandomZoom(0.1)"
+    ]
+  },
+  "data": {
+    "X_train_shape": [
+      31350,
+      48,
+      48,
+      3
+    ],
+    "X_val_shape": [
+      7859,
+      48,
+      48,
+      3
+    ],
+    "num_classes": 43
+  },
+  "seed": 42
+}

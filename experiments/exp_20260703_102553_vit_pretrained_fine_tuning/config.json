@@ -1,0 +1,58 @@
+{
+  "experiment_name": "exp_20260703_102553_vit_pretrained_fine_tuning",
+  "model": "ViT_pretrained",
+  "architecture": {
+    "backbone": "ViT-Base/16 (keras-hub)",
+    "backbone_preset": "vit_base_patch16_224_imagenet",
+    "backbone_weights": "imagenet (fine-tuned)",
+    "unfrozen_blocks": 4,
+    "unfrozen": "ultimi 4 transformer block + LayerNorm finale",
+    "trainable_params": 28386091,
+    "total_params": 85831723,
+    "input_shape": [
+      224,
+      224,
+      3
+    ],
+    "classification": "CLS token (posizione 0 della sequenza)",
+    "head": [
+      {
+        "type": "Dropout",
+        "rate": 0.5
+      },
+      {
+        "type": "Dense",
+        "units": 43,
+        "activation": "softmax"
+      }
+    ],
+    "preprocessing": "resize 48->224 + normalizzazione [0,1]->[-1,1] (tf.data on-the-fly)",
+    "starting_weights": "from vit_pretrained_feature_extraction"
+  },
+  "training": {
+    "optimizer": "Adam",
+    "learning_rate": 1e-05,
+    "loss": "sparse_categorical_crossentropy",
+    "batch_size": 32,
+    "epochs": 30,
+    "early_stopping_patience": 4,
+    "monitor": "val_loss",
+    "data_augmentation": false
+  },
+  "data": {
+    "X_train_shape": [
+      31350,
+      48,
+      48,
+      3
+    ],
+    "X_val_shape": [
+      7859,
+      48,
+      48,
+      3
+    ],
+    "num_classes": 43
+  },
+  "seed": 42
+}

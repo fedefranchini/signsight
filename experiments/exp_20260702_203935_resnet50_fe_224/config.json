@@ -1,0 +1,66 @@
+{
+  "experiment_name": "exp_20260702_203935_resnet50_fe_224",
+  "model": "ResNet50",
+  "architecture": {
+    "backbone": "ResNet50",
+    "backbone_weights": "imagenet",
+    "backbone_trainable": false,
+    "input_shape": [
+      224,
+      224,
+      3
+    ],
+    "head": [
+      {
+        "type": "GlobalAveragePooling2D"
+      },
+      {
+        "type": "Dense",
+        "units": 128,
+        "activation": null
+      },
+      {
+        "type": "BatchNormalization"
+      },
+      {
+        "type": "LeakyReLU"
+      },
+      {
+        "type": "Dropout",
+        "rate": 0.5
+      },
+      {
+        "type": "Dense",
+        "units": 43,
+        "activation": "softmax"
+      }
+    ],
+    "preprocessing": "tf.keras.applications.resnet50.preprocess_input (in-graph)",
+    "data_pipeline": "tf.data with on-the-fly resize 48->224"
+  },
+  "training": {
+    "optimizer": "Adam",
+    "learning_rate": 0.001,
+    "loss": "sparse_categorical_crossentropy",
+    "batch_size": 32,
+    "epochs": 50,
+    "early_stopping_patience": 4,
+    "monitor": "val_loss"
+  },
+  "data": {
+    "X_train_shape": [
+      31350,
+      48,
+      48,
+      3
+    ],
+    "X_val_shape": [
+      7859,
+      48,
+      48,
+      3
+    ],
+    "num_classes": 43
+  },
+  "seed": 42
+}
