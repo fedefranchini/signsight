@@ -3,20 +3,20 @@
 </p>
 
 <p align="center">
-<b>SignSight</b> — confronto tra CNN, ResNet50 e Vision Transformer per il riconoscimento di cartelli stradali sul dataset GTSRB.
+<b>SignSight</b> — a comparison of CNN, ResNet50 and Vision Transformers for traffic sign recognition on the GTSRB dataset.
 </p>
 
 ---
 
-## Indice
+## Table of contents
 
-- [Descrizione](#descrizione)
-- [Domande di ricerca](#domande-di-ricerca)
-- [Struttura della repository](#struttura-della-repository)
-- [Materiali esterni](#materiali-esterni)
-- [Installazione ambiente e dataset](#installazione-ambiente-e-dataset)
-- [Struttura del dataset](#struttura-del-dataset)
-- [Ordine di esecuzione dei notebook](#ordine-di-esecuzione-dei-notebook)
+- [Description](#description)
+- [Research questions](#research-questions)
+- [Repository structure](#repository-structure)
+- [External materials](#external-materials)
+- [Environment and dataset setup](#environment-and-dataset-setup)
+- [Dataset structure](#dataset-structure)
+- [Notebook execution order](#notebook-execution-order)
 - [`00_preprocessing.ipynb`](#00_preprocessingipynb)
 - [`01a_exploration_CNN.ipynb`](#01a_exploration_cnnipynb)
 - [`01b_final_CNN.ipynb`](#01b_final_cnnipynb)
@@ -31,255 +31,254 @@
 - [`08_ensemble.ipynb`](#08_ensembleipynb)
 - [Team](#team)
 - [Acknowledgements](#acknowledgements)
-- [Licenza](#licenza)
 
 ---
 
-## Descrizione
+## Description
 
-SignSight nasce per rispondere a una domanda concreta nel contesto dei sistemi di assistenza alla guida (ADAS): quale architettura di rete neurale conviene usare per riconoscere i segnali stradali? Il progetto confronta quattro modelli molto diversi tra loro, una CNN  progettata da zero, una ResNet50 pre-addestrata su ImageNet e messa a punto tramite fine-tuning, un Vision Transformer addestrato interamente da zero, e un Vision Transformer pre-addestrato — sul dataset GTSRB (German Traffic Sign Recognition Benchmark), 43 classi di cartelli stradali tedeschi.
+SignSight starts from a concrete question in the context of advanced driver-assistance systems (ADAS): which neural network architecture should be used to recognise traffic signs? The project compares four very different models on GTSRB (German Traffic Sign Recognition Benchmark, 43 classes of German traffic signs): a CNN designed from scratch, a ResNet50 pre-trained on ImageNet and adapted through fine-tuning, a Vision Transformer trained entirely from scratch, and a pre-trained Vision Transformer.
 
-Il confronto non si ferma alla semplice accuratezza di classificazione: vengono analizzati anche la complessità computazionale (numero di parametri, tempo di training e di inferenza), la robustezza a condizioni realistiche di guida (sfocatura, rumore, occlusioni parziali, rotazioni, variazioni di luminosità), la capacità dei modelli di riconoscere le proprie incertezze tramite tecniche di uncertainty quantification, e l'interpretabilità delle decisioni tramite Grad-CAM e attention maps. Infine, le predizioni dei quattro modelli vengono combinate in un semplice ensemble.
+The comparison goes beyond classification accuracy. It also analyses computational complexity (number of parameters, training and inference time), robustness to realistic driving conditions (blur, noise, partial occlusions, rotations, brightness changes), the models' ability to recognise their own uncertainty through uncertainty quantification techniques, and the interpretability of their decisions through Grad-CAM and attention maps. Finally, the predictions of the four models are combined in a simple ensemble.
 
-L'intero progetto è organizzato in notebook Jupyter, dal preprocessing dei dati fino alla valutazione finale. Per ciascuna architettura (CNN, ResNet50, Mini-ViT) è disponibile un notebook di **esplorazione** (i vari esperimenti condotti prima di arrivare alla configurazione finale) e un notebook con il **modello finale** (il solo esperimento selezionato, riaddestrato con lo split corretto).
-
----
-
-## Domande di ricerca
-
-Il progetto è guidato da tre domande di ricerca, ciascuna affrontata in un notebook di valutazione dedicato:
-
-- **D1 — Efficienza.** Quale architettura offre il miglior compromesso tra prestazioni e complessità? → risposta in `05_evaluation_D1.ipynb`, tramite confronto quantitativo di accuratezza, F1 macro, tempo di training/inferenza e numero di parametri sul test set.
-- **D2 — Robustezza e incertezza.** Quanto sono robusti i modelli a condizioni reali di guida, e sanno riconoscere l'incertezza? → risposta in `06_evaluation_D2.ipynb`, applicando degradazioni sintetiche (blur, rumore, occlusione, rotazione, luminosità) e stimando l'incertezza predittiva con Monte Carlo Dropout.
-- **D3 — Interpretabilità.** Cosa "guardano" i modelli quando decidono? → risposta in `07_interpretability_D3.ipynb`, tramite Grad-CAM (modelli convoluzionali) e mappe di attenzione CLS→patch (modelli transformer).
-
-Un ulteriore approfondimento, la combinazione dei quattro modelli in un ensemble, è in `08_ensemble.ipynb`.
+The whole project is organised in Jupyter notebooks, from data preprocessing to the final evaluation. For each architecture (CNN, ResNet50, Mini-ViT) there is an **exploration** notebook (the experiments run before reaching the final configuration) and a **final model** notebook (only the selected configuration, retrained with the correct split).
 
 ---
 
-## Struttura della repository
+## Research questions
+
+The project is guided by three research questions, each addressed in a dedicated evaluation notebook:
+
+- **D1 — Efficiency.** Which architecture offers the best trade-off between performance and complexity? → answered in `05_evaluation_D1.ipynb`, through a quantitative comparison of accuracy, macro F1, training/inference time and number of parameters on the test set.
+- **D2 — Robustness and uncertainty.** How robust are the models to real driving conditions, and can they recognise their own uncertainty? → answered in `06_evaluation_D2.ipynb`, by applying synthetic degradations (blur, noise, occlusion, rotation, brightness) and estimating predictive uncertainty with Monte Carlo Dropout.
+- **D3 — Interpretability.** What do the models "look at" when they make a decision? → answered in `07_interpretability_D3.ipynb`, through Grad-CAM (convolutional models) and CLS→patch attention maps (transformer models).
+
+An additional analysis, combining the four models in an ensemble, is in `08_ensemble.ipynb`.
+
+---
+
+## Repository structure
 
 ```
 signsight/
-├── assets/              # Logo, slide, materiali di presentazione
+├── assets/              # Logo, slides, presentation materials
 ├── data/
-│   ├── original/        # Dataset GTSRB scaricato (gitignored)
-│   └── processed/       # Dati pre-processati, pronti per il training (gitignored)
-├── experiments/         # Una sottocartella per ogni run di training (pesi, log, config)
-├── notebooks/           # Notebook Jupyter del progetto (vedi sezioni dedicate sotto)
+│   ├── original/        # Downloaded GTSRB dataset (gitignored)
+│   └── processed/       # Preprocessed data, ready for training (gitignored)
+├── experiments/         # One subfolder per training run (weights, logs, config)
+├── notebooks/           # Project Jupyter notebooks (see dedicated sections below)
 ├── results/
-│   └──  figures/        # Grafici, diagrammi, matrici di confusione, predizioni salvate
-├── src/                 # Codice condiviso tra i notebook (layer custom del Vision Transformer)
+│   └──  figures/        # Plots, diagrams, confusion matrices, saved predictions
+├── src/                 # Code shared across notebooks (custom Vision Transformer layers)
 ├── README.md
-├── requirements.txt     # Librerie utilizzate
-└── .gitignore           # File e cartelle escluse dal repository Git
+├── requirements.txt     # Libraries used
+└── .gitignore           # Files and folders excluded from the Git repository
 ```
 
 ---
 
-## Materiali esterni
+## External materials
 
-Il dataset GTSRB e i pesi dei modelli addestrati (`experiments/*/model.keras`) **non sono inclusi nel repository**, perché troppo pesanti per Git (vedi `.gitignore`):
+The GTSRB dataset and the trained model weights (`experiments/*/model.keras`) **are not included in the repository**, because they are too large for Git (see `.gitignore`):
 
-- il dataset va scaricato seguendo le istruzioni nella sezione [Installazione ambiente e dataset](#installazione-ambiente-e-dataset);
-- i modelli non hanno un link di download separato: si rigenerano eseguendo i notebook di training nell'ordine sotto indicato.
+- the dataset must be downloaded following the instructions in [Environment and dataset setup](#environment-and-dataset-setup);
+- the models have no separate download link: they are regenerated by running the training notebooks in the order shown below.
 
 ---
 
-## Installazione ambiente e dataset
+## Environment and dataset setup
 
-### Ambiente
+### Environment
 
-**Opzione A — da terminale (conda, consigliato)**
+**Option A — from the terminal (conda, recommended)**
 ```bash
 conda create -n signsight python=3.11
 conda activate signsight
 pip install -r requirements.txt
 ```
 
-**Opzione B — senza terminale**
-- **Anaconda Navigator**: scheda *Environments* → crea un nuovo ambiente `signsight` con Python 3.11 → apri un terminale sull'ambiente dalla stessa schermata e lancia `pip install -r requirements.txt`.
-- **VS Code**: `Cmd/Ctrl+Shift+P` → *Python: Create Environment* → *Conda* → Python 3.11 → seleziona `requirements.txt` quando richiesto per installare automaticamente le dipendenze.
+**Option B — without the terminal**
+- **Anaconda Navigator**: *Environments* tab → create a new `signsight` environment with Python 3.11 → open a terminal on the environment from the same screen and run `pip install -r requirements.txt`.
+- **VS Code**: `Cmd/Ctrl+Shift+P` → *Python: Create Environment* → *Conda* → Python 3.11 → select `requirements.txt` when prompted to install the dependencies automatically.
 
-> **Attenzione (Apple Silicon / tensorflow-metal)**: `requirements.txt` include `keras-hub` (necessario per il ViT pre-trainato in `04_training_ViTpretrained.ipynb`), ma `keras-hub` può tirare come dipendenza `tensorflow-text`, che forza l'upgrade di TensorFlow e **rompe tensorflow-metal** (errore `dlopen` su `libmetal_plugin.dylib`, l'import di `tensorflow` fallisce). Se succede: disinstallare `tensorflow-text` e reinstallare `tensorflow==2.18.0 ml-dtypes==0.4.1 tensorboard==2.18.0`. L'avviso "keras-hub requires tensorflow-text" a quel punto è innocuo (serve solo per l'NLP, non per il ViT usato qui). Evitare inoltre la *mixed precision* con il ViT pre-trainato: può causare instabilità con lo stack Metal.
+> **Warning (Apple Silicon / tensorflow-metal)**: `requirements.txt` includes `keras-hub` (needed for the pre-trained ViT in `04_training_ViTpretrained.ipynb`), but `keras-hub` may pull in `tensorflow-text` as a dependency, which forces a TensorFlow upgrade and **breaks tensorflow-metal** (`dlopen` error on `libmetal_plugin.dylib`, `import tensorflow` fails). If this happens: uninstall `tensorflow-text` and reinstall `tensorflow==2.18.0 ml-dtypes==0.4.1 tensorboard==2.18.0`. The warning "keras-hub requires tensorflow-text" is then harmless (it is only needed for NLP, not for the ViT used here). Also avoid *mixed precision* with the pre-trained ViT: it can cause instability with the Metal stack.
 
 ### Dataset
 
-**Opzione A — da browser (senza terminale)**
-1. Apri il link Kaggle: https://www.kaggle.com/datasets/meowmeowmeowmeowmeow/gtsrb-german-traffic-sign
-2. Effettua il login con il tuo account Kaggle
-3. Clicca su **Download** → **Download dataset as zip**
-4. Estrai l'archivio scaricato dentro la cartella `data/original/` del progetto
+**Option A — from the browser (no terminal)**
+1. Open the Kaggle link: https://www.kaggle.com/datasets/meowmeowmeowmeowmeow/gtsrb-german-traffic-sign
+2. Log in with your Kaggle account
+3. Click **Download** → **Download dataset as zip**
+4. Extract the downloaded archive into the project's `data/original/` folder
 
-**Opzione B — da terminale (Kaggle API)**
+**Option B — from the terminal (Kaggle API)**
 ```bash
 pip install kaggle
-# genera un token da https://www.kaggle.com/settings → "Create New Token"
-# scarica kaggle.json e posizionalo in ~/.kaggle/kaggle.json
+# generate a token at https://www.kaggle.com/settings → "Create New Token"
+# download kaggle.json and place it in ~/.kaggle/kaggle.json
 chmod 600 ~/.kaggle/kaggle.json
 
 kaggle datasets download -d meowmeowmeowmeowmeow/gtsrb-german-traffic-sign -p data/original --unzip
 ```
 
-**Verifica** (in entrambi i casi):
+**Check** (in both cases):
 ```bash
 ls data/original/Train/ | wc -l
 ```
-L'output atteso è `43`.
+The expected output is `43`.
 
 ---
 
-## Struttura del dataset
+## Dataset structure
 
-**GTSRB — German Traffic Sign Recognition Benchmark**: ~640 MB, ~52.000 immagini, 43 classi di cartelli stradali tedeschi.
+**GTSRB — German Traffic Sign Recognition Benchmark**: ~640 MB, ~52,000 images, 43 classes of German traffic signs.
 
-Dopo il download, `data/original/` contiene:
+After the download, `data/original/` contains:
 ```
 data/original/
-├── Train/               # Immagini di training, una sottocartella per classe (0-42)
-├── Test/                # Immagini di test
-├── Meta/                # Immagine rappresentativa per ciascuna delle 43 classi
-├── Train.csv            # Path immagine + ClassId per il training set
-├── Test.csv             # Path immagine + ClassId per il test set
-└── Meta.csv             # Metadati per classe (forma, colore, dimensione segnale)
+├── Train/               # Training images, one subfolder per class (0-42)
+├── Test/                # Test images
+├── Meta/                # One representative image for each of the 43 classes
+├── Train.csv            # Image path + ClassId for the training set
+├── Test.csv             # Image path + ClassId for the test set
+└── Meta.csv             # Per-class metadata (sign shape, colour, size)
 ```
 
-Il notebook `00_preprocessing.ipynb` analizza i dati, applica lo split **a livello di track** (`GroupShuffleSplit` stratificato per classe — ogni cartello fisico è ripreso in una sequenza di ~30 fotogrammi consecutivi, quindi lo split avviene per traccia e non per singola immagine, per evitare che frame quasi identici finiscano sia in train sia in val/test), e salva gli array pre-processati in `data/processed/`:
+The `00_preprocessing.ipynb` notebook analyses the data, applies a **track-level** split (`GroupShuffleSplit` stratified by class — each physical sign is captured in a sequence of ~30 consecutive frames, so the split is done by track rather than by single image, to prevent nearly identical frames from ending up in both train and val/test), and saves the preprocessed arrays in `data/processed/`:
 
 ```
 data/processed/
 ├── X_train.npy / y_train.npy           # Training set, 48×48
 ├── X_val.npy   / y_val.npy             # Validation set, 48×48
 ├── X_test.npy  / y_test.npy            # Test set, 48×48
-└── X_train_resnet.npy / X_val_resnet.npy   # Versioni a 224×224 per ResNet50 e ViT pre-trainato
+└── X_train_resnet.npy / X_val_resnet.npy   # 224×224 versions for ResNet50 and the pre-trained ViT
 ```
 
 ---
 
-## Ordine di esecuzione dei notebook
+## Notebook execution order
 
 ```
-00_preprocessing.ipynb                       # EDA, split per traccia, salvataggio .npy
+00_preprocessing.ipynb                       # EDA, track-level split, saving .npy files
    │
-   ├── 01a_exploration_CNN.ipynb              # CNN custom: esperimenti esplorativi
-   │     └── 01b_final_CNN.ipynb              # CNN custom: modello finale (split corretto)
-   ├── 02a_exploration_ResNet50.ipynb         # ResNet50: Feature Extraction + Fine-Tuning esplorativi
-   │     └── 02b_final_ResNet50.ipynb         # ResNet50: modello finale (split corretto)
-   ├── 03a_exploration_ViTcustom.ipynb        # Mini-ViT: esperimenti esplorativi
-   │     └── 03b_final_ViTcustom.ipynb        # Mini-ViT: modello finale (split corretto)
-   └── 04_training_ViTpretrained.ipynb        # ViT pre-trainato: Feature Extraction + Fine-Tuning
+   ├── 01a_exploration_CNN.ipynb              # Custom CNN: exploratory experiments
+   │     └── 01b_final_CNN.ipynb              # Custom CNN: final model (correct split)
+   ├── 02a_exploration_ResNet50.ipynb         # ResNet50: exploratory Feature Extraction + Fine-Tuning
+   │     └── 02b_final_ResNet50.ipynb         # ResNet50: final model (correct split)
+   ├── 03a_exploration_ViTcustom.ipynb        # Mini-ViT: exploratory experiments
+   │     └── 03b_final_ViTcustom.ipynb        # Mini-ViT: final model (correct split)
+   └── 04_training_ViTpretrained.ipynb        # Pre-trained ViT: Feature Extraction + Fine-Tuning
          │
-         ├── 05_evaluation_D1.ipynb              # D1: confronto accuratezza / complessità
-         │     └── 08_ensemble.ipynb                # Ensemble sui 4 modelli
-         ├── 06_evaluation_D2.ipynb              # D2: robustezza + incertezza
-         └── 07_interpretability_D3.ipynb        # D3: interpretabilità (Grad-CAM / attention)
+         ├── 05_evaluation_D1.ipynb              # D1: accuracy / complexity comparison
+         │     └── 08_ensemble.ipynb                # Ensemble of the 4 models
+         ├── 06_evaluation_D2.ipynb              # D2: robustness + uncertainty
+         └── 07_interpretability_D3.ipynb        # D3: interpretability (Grad-CAM / attention)
 ```
 
-I notebook `01a`/`02a`/`03a` documentano il percorso esplorativo (più esperimenti a confronto, incluse le run condotte prima della correzione dello split); i corrispondenti `01b`/`02b`/`03b` riaddestrano **solo** la configurazione finale selezionata con lo split per traccia corretto, e sono la fonte autorevole dei modelli usati nei notebook di valutazione (05-08).
+Notebooks `01a`/`02a`/`03a` document the exploratory process (several experiments compared, including the runs carried out before the split was corrected); the corresponding `01b`/`02b`/`03b` retrain **only** the selected final configuration with the correct track-level split, and are the reference source for the models used in the evaluation notebooks (05-08).
 
-**Tempi di esecuzione indicativi** (Apple M4, GPU via tensorflow-metal): i notebook `*_exploration_*` (01a/02a/03a) eseguono più esperimenti in sequenza e richiedono complessivamente da qualche decina di minuti (CNN) a un paio d'ore (ResNet50); i corrispondenti `*_final_*` (01b/02b/03b) riaddestrano una sola configurazione e sono più rapidi. `04_training_ViTpretrained.ipynb` resta il più lento del gruppo (diverse ore, Feature Extraction + Fine-Tuning del ViT-Base/16). I notebook di valutazione (05-08) sono rapidi (pochi minuti), a parte il Monte Carlo Dropout in `06_evaluation_D2.ipynb` che richiede più passaggi forward per modello.
+**Indicative run times** (Apple M4, GPU via tensorflow-metal): the `*_exploration_*` notebooks (01a/02a/03a) run several experiments in sequence and take in total from a few tens of minutes (CNN) to a couple of hours (ResNet50); the corresponding `*_final_*` notebooks (01b/02b/03b) retrain a single configuration and are faster. `04_training_ViTpretrained.ipynb` is the slowest of the group (several hours, Feature Extraction + Fine-Tuning of ViT-Base/16). The evaluation notebooks (05-08) are fast (a few minutes), except for Monte Carlo Dropout in `06_evaluation_D2.ipynb`, which needs several forward passes per model.
 
 ---
 
 ## `00_preprocessing.ipynb`
 
-- **Input:** `data/original/` (Train.csv, Test.csv, immagini)
+- **Input:** `data/original/` (Train.csv, Test.csv, images)
 - **Output:** `data/processed/*.npy`
-- **Implementa:** analisi esplorativa del dataset, split a livello di track, resize e normalizzazione delle immagini
+- **Implements:** exploratory data analysis, track-level split, image resizing and normalisation
 
 ---
 
 ## `01a_exploration_CNN.ipynb`
 
 - **Input:** `data/processed/X_train.npy, y_train.npy, X_val.npy, y_val.npy`
-- **Output:** una sottocartella in `experiments/` per ciascun esperimento esplorativo + curve di training
-- **Implementa:** confronto di più configurazioni della CNN custom (baseline, `GlobalAveragePooling`, data augmentation, combinata) per selezionare la configurazione finale
+- **Output:** one subfolder in `experiments/` for each exploratory experiment + training curves
+- **Implements:** comparison of several custom CNN configurations (baseline, `GlobalAveragePooling`, data augmentation, combined) to select the final configuration
 
 ---
 
 ## `01b_final_CNN.ipynb`
 
-- **Input:** `data/processed/X_train.npy, y_train.npy, X_val.npy, y_val.npy` (split per traccia)
-- **Output:** modello in `experiments/exp_20260702_201001_cnn_custom_combined/model.keras` + log di training
-- **Implementa:** riaddestramento della configurazione finale (GAP + Data Augmentation) con lo split per traccia corretto
+- **Input:** `data/processed/X_train.npy, y_train.npy, X_val.npy, y_val.npy` (track-level split)
+- **Output:** model in `experiments/exp_20260702_201001_cnn_custom_combined/model.keras` + training log
+- **Implements:** retraining of the final configuration (GAP + Data Augmentation) with the correct track-level split
 
 ---
 
 ## `02a_exploration_ResNet50.ipynb`
 
-- **Input:** `data/processed/X_train_resnet.npy` (224×224) + label
-- **Output:** una sottocartella in `experiments/` per ciascun esperimento (Feature Extraction, Fine-Tuning)
-- **Implementa:** transfer learning in due fasi — Feature Extraction (backbone congelato) e Fine-Tuning (blocco `conv5_x` sbloccato) — a confronto
+- **Input:** `data/processed/X_train_resnet.npy` (224×224) + labels
+- **Output:** one subfolder in `experiments/` for each experiment (Feature Extraction, Fine-Tuning)
+- **Implements:** two-stage transfer learning — Feature Extraction (frozen backbone) and Fine-Tuning (`conv5_x` block unfrozen) — compared
 
 ---
 
 ## `02b_final_ResNet50.ipynb`
 
-- **Input:** `data/processed/X_train_resnet.npy` (224×224) + label (split per traccia)
-- **Output:** modello in `experiments/exp_20260702_211741_resnet50_ft_224/`
-- **Implementa:** riaddestramento della configurazione finale (Feature Extraction + Fine-Tuning a 224×224) con lo split per traccia corretto
+- **Input:** `data/processed/X_train_resnet.npy` (224×224) + labels (track-level split)
+- **Output:** model in `experiments/exp_20260702_211741_resnet50_ft_224/`
+- **Implements:** retraining of the final configuration (Feature Extraction + Fine-Tuning at 224×224) with the correct track-level split
 
 ---
 
 ## `03a_exploration_ViTcustom.ipynb`
 
-- **Input:** `data/processed/X_train.npy` (48×48) + label
-- **Output:** una sottocartella in `experiments/` per ciascun esperimento
-- **Implementa:** implementazione da zero di un Vision Transformer (patch embedding, self-attention, token CLS) e confronto di più configurazioni di training
+- **Input:** `data/processed/X_train.npy` (48×48) + labels
+- **Output:** one subfolder in `experiments/` for each experiment
+- **Implements:** from-scratch implementation of a Vision Transformer (patch embedding, self-attention, CLS token) and comparison of several training configurations
 
 ---
 
 ## `03b_final_ViTcustom.ipynb`
 
-- **Input:** `data/processed/X_train.npy` (48×48) + label (split per traccia)
-- **Output:** modello in `experiments/exp_20260703_171528_vit_adamw_warmup/`
-- **Implementa:** riaddestramento della configurazione finale (Mini-ViT, AdamW + warmup cosine decay) con lo split per traccia corretto
+- **Input:** `data/processed/X_train.npy` (48×48) + labels (track-level split)
+- **Output:** model in `experiments/exp_20260703_171528_vit_adamw_warmup/`
+- **Implements:** retraining of the final configuration (Mini-ViT, AdamW + warmup cosine decay) with the correct track-level split
 
 ---
 
 ## `04_training_ViTpretrained.ipynb`
 
-- **Input:** `data/processed/X_train_resnet.npy` (224×224) + label
-- **Output:** modello in `experiments/exp_*_vit_pretrained_fine_tuning/`
-- **Implementa:** caricamento del backbone ViT-Base/16 pre-trainato (keras-hub) e fine-tuning degli ultimi blocchi transformer, con lo split per traccia corretto
+- **Input:** `data/processed/X_train_resnet.npy` (224×224) + labels
+- **Output:** model in `experiments/exp_*_vit_pretrained_fine_tuning/`
+- **Implements:** loading of the pre-trained ViT-Base/16 backbone (keras-hub) and fine-tuning of the last transformer blocks, with the correct track-level split
 
 ---
 
 ## `05_evaluation_D1.ipynb`
 
-- **Input:** i 4 modelli addestrati + `data/processed/X_test.npy, y_test.npy`
-- **Output:** grafici/tabelle in `results/figures/d1_*`, predizioni `.npy` dei 4 modelli (usate anche da `08_ensemble.ipynb`)
-- **Implementa:** valutazione comparativa sul test set (accuracy, F1, tempo di training/inferenza, tradeoff parametri)
+- **Input:** the 4 trained models + `data/processed/X_test.npy, y_test.npy`
+- **Output:** plots/tables in `results/figures/d1_*`, `.npy` predictions of the 4 models (also used by `08_ensemble.ipynb`)
+- **Implements:** comparative evaluation on the test set (accuracy, F1, training/inference time, parameter trade-off)
 
 ---
 
 ## `06_evaluation_D2.ipynb`
 
-- **Input:** i 4 modelli addestrati + test set
-- **Output:** grafici in `results/figures/d2a_*` e `d2b_*`, entropie MC Dropout salvate (`*_uncertainty.npy`, usate anche da `07_interpretability_D3.ipynb`)
-- **Implementa:** degradazioni sintetiche (blur, rumore, occlusione, rotazione, luminosità) e quantificazione dell'incertezza tramite MC Dropout, con curva Accuracy-Coverage
+- **Input:** the 4 trained models + test set
+- **Output:** plots in `results/figures/d2a_*` and `d2b_*`, saved MC Dropout entropies (`*_uncertainty.npy`, also used by `07_interpretability_D3.ipynb`)
+- **Implements:** synthetic degradations (blur, noise, occlusion, rotation, brightness) and uncertainty quantification with MC Dropout, with an Accuracy-Coverage curve
 
 ---
 
 ## `07_interpretability_D3.ipynb`
 
-- **Input:** i 4 modelli addestrati + esempi dal test set + entropie salvate da `06_evaluation_D2.ipynb`
-- **Output:** grafici in `results/figures/d3_*`
-- **Implementa:** Grad-CAM (modelli convoluzionali) e mappe di attenzione (transformer) su più scenari: predizioni corrette, errori su classi critiche, input degradato, disaccordo tra modelli, e un confronto bonus tra bassa e alta incertezza MC Dropout
+- **Input:** the 4 trained models + examples from the test set + entropies saved by `06_evaluation_D2.ipynb`
+- **Output:** plots in `results/figures/d3_*`
+- **Implements:** Grad-CAM (convolutional models) and attention maps (transformers) across several scenarios: correct predictions, errors on critical classes, degraded input, disagreement between models, and a bonus comparison between low and high MC Dropout uncertainty
 
 ---
 
 ## `08_ensemble.ipynb`
 
-- **Input:** le predizioni `.npy` dei 4 modelli, salvate da `05_evaluation_D1.ipynb`
+- **Input:** the `.npy` predictions of the 4 models, saved by `05_evaluation_D1.ipynb`
 - **Output:** `results/figures/ensemble_confronto.png`
-- **Implementa:** aggregazione delle predizioni dei 4 modelli tramite voto di maggioranza (`scipy.stats.mode`)
+- **Implements:** aggregation of the 4 models' predictions through majority voting (`scipy.stats.mode`)
 
 ---
 
 ## Team
 
-| Nome | GitHub |
+| Name | GitHub |
 |---|---|
 | Federico Franchini | [fedefranchini](https://github.com/fedefranchini) |
 
@@ -287,6 +286,6 @@ I notebook `01a`/`02a`/`03a` documentano il percorso esplorativo (più esperimen
 
 ## Acknowledgements
 
-Questo progetto è stato realizzato da Federico Franchini, nell'ambito dell'insegnamento Deep Learning, annualità 2026, erogato dal Corso di Laurea in Informatica Applicata e Data Analytics (IADA) dell'Università degli Studi di Cagliari.
+This project was carried out by Federico Franchini for the Deep Learning course (academic year 2026) of the Bachelor's degree in Applied Computer Science and Data Analytics (IADA) at the University of Cagliari.
 
 ---
